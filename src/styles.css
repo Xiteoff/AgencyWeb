@@ -392,3 +392,133 @@ button { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* FlowTech polish: hierarchy, motion, keyboard states and a real case slider. */
+html { scroll-padding-top: 96px; }
+.site-header { box-shadow: 0 5px 22px rgba(34, 31, 25, .025); }
+.brand { transition: opacity .2s ease; }
+.brand:hover { opacity: .72; }
+.hero-copy { animation: hero-rise .7s both ease-out; }
+.hero-visual { animation: hero-rise .85s .08s both ease-out; }
+.hero-stats > div { transition: transform .25s ease; }
+.hero-stats > div:hover { transform: translateY(-4px); }
+.hero-stats strong { font-variant-numeric: lining-nums; }
+.service-ticker { overflow: hidden; padding: 15px 0 14px; border-top: 1px solid #e8e3d9; border-bottom: 1px solid #e8e3d9; background: #eeebe4; }
+.ticker-track { display: flex; width: max-content; align-items: center; animation: ticker-drift 42s linear infinite; }
+.service-ticker:hover .ticker-track { animation-play-state: paused; }
+.ticker-item { display: inline-flex; align-items: center; gap: 34px; padding: 0 21px; color: #777267; font-size: 8px; font-weight: 700; letter-spacing: .18em; white-space: nowrap; }
+.ticker-item i { color: #a48f6d; font-size: 13px; font-style: normal; }
+.service-card { height: 100%; }
+.service-card h3 { min-height: 34px; }
+.service-card p { flex: 1; }
+.case-card { min-width: 0; height: 100%; scroll-snap-align: start; }
+.case-body { display: flex; min-height: 236px; flex-direction: column; }
+.case-body h3 { min-height: 48px; }
+.case-body p { flex: 1; }
+.cases-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 28px) / 3);
+  grid-template-columns: none;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 2px 2px 13px;
+  scroll-padding-inline: 2px;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c0b0 transparent;
+}
+.cases-grid::-webkit-scrollbar { height: 5px; }
+.cases-grid::-webkit-scrollbar-track { background: transparent; }
+.cases-grid::-webkit-scrollbar-thumb { border-radius: 9px; background: #c9c0b0; }
+.case-card.is-featured { border-color: #cfc2ac; box-shadow: 0 15px 34px rgba(52,47,38,.09); }
+.case-card:focus-within { outline: 2px solid #a48f6d; outline-offset: 3px; }
+.cases-controls { margin-top: 17px; }
+.cases-controls button { width: 39px; height: 39px; }
+.section-title-copy h2 { text-wrap: balance; }
+.section-title-copy > p { text-wrap: pretty; }
+.why-image img, .trust-photo img { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.why-section:hover .why-image img, .trust-section:hover .trust-photo img { transform: scale(1.025); }
+.benefit-item { transition: padding-left .25s ease; }
+.benefit-item:hover { padding-left: 7px; }
+.benefit-icon { transition: color .25s ease, background .25s ease, border-color .25s ease; }
+.benefit-item:hover .benefit-icon { border-color: #c4ae88; color: #1b1d19; background: #c4ae88; }
+.faq-item summary { transition: color .2s ease; }
+.faq-item summary:hover { color: #8e7855; }
+.faq-item[open] > p { animation: faq-reveal .25s ease both; }
+.contact-form { box-shadow: 0 20px 70px rgba(0,0,0,.12); }
+.contact-form input, .contact-form select, .contact-form textarea { min-height: 42px; }
+.contact-form textarea { min-height: 68px; }
+.button:focus-visible, a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #ad936a;
+  outline-offset: 4px;
+}
+.menu-toggle:focus-visible { outline-offset: 3px; }
+.footer-bottom a { text-underline-offset: 4px; }
+.has-reveal .section-title,
+.has-reveal .service-card,
+.has-reveal .benefit-item,
+.has-reveal .case-card,
+.has-reveal .process-step,
+.has-reveal .trust-card,
+.has-reveal .faq-item {
+  opacity: 0;
+  transform: translateY(17px);
+  transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.2,1);
+}
+.has-reveal .is-visible { opacity: 1; transform: translateY(0); }
+.has-reveal .service-card:nth-child(2),
+.has-reveal .case-card:nth-child(2),
+.has-reveal .process-step:nth-child(2) { transition-delay: .06s; }
+.has-reveal .service-card:nth-child(3),
+.has-reveal .case-card:nth-child(3),
+.has-reveal .process-step:nth-child(3) { transition-delay: .12s; }
+.has-reveal .service-card:nth-child(4),
+.has-reveal .case-card:nth-child(4),
+.has-reveal .process-step:nth-child(4) { transition-delay: .18s; }
+.has-reveal .service-card:nth-child(5) { transition-delay: .24s; }
+.has-reveal .service-card.is-visible:hover { transform: translateY(-5px); }
+.has-reveal .case-card.is-visible:hover,
+.has-reveal .case-card.is-visible.is-featured { transform: translateY(-3px); }
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ticker-drift { to { transform: translateX(-50%); } }
+@keyframes faq-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 1100px) {
+  .cases-grid { grid-auto-columns: calc((100% - 14px) / 2); grid-template-columns: none; }
+  .case-image { height: 190px; }
+}
+@media (max-width: 760px) {
+  html { scroll-padding-top: 78px; }
+  .cases-grid { grid-auto-columns: minmax(0, 86%); gap: 10px; }
+  .case-body { min-height: 218px; }
+  .case-body h3 { min-height: 0; }
+  .case-body p { min-height: 0; }
+  .cases-controls { margin-top: 14px; }
+  .service-ticker { padding: 13px 0; }
+  .ticker-track { animation-duration: 34s; }
+  .ticker-item { gap: 25px; padding-inline: 15px; font-size: 7px; }
+  .why-image img, .trust-photo img { transform: none !important; }
+}
+@media (max-width: 480px) {
+  .cases-grid { grid-auto-columns: minmax(0, 91%); }
+  .case-body { min-height: 207px; }
+  .case-image { height: 205px; }
+  .cases-controls button { width: 36px; height: 36px; }
+  .section-title-copy h2 { text-wrap: pretty; }
+  .ticker-item { font-size: 6px; letter-spacing: .14em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy, .hero-visual, .ticker-track { animation: none !important; }
+  .has-reveal .section-title, .has-reveal .service-card, .has-reveal .benefit-item,
+  .has-reveal .case-card, .has-reveal .process-step, .has-reveal .trust-card, .has-reveal .faq-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
