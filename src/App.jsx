@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { site, navLinks, services, demoCases, processSteps, faqs } from './data/site.js';
 
 const images = {
@@ -128,6 +128,22 @@ function Hero() {
   );
 }
 
+
+function ServiceTicker() {
+  const labels = ['САЙТЫ И ЛЕНДИНГИ', 'ЧАТ-БОТЫ И AI', 'АВТОМАТИЗАЦИЯ', 'ВИЗУАЛЬНАЯ УПАКОВКА', 'ЦИФРОВЫЕ СИСТЕМЫ'];
+  return (
+    <div className="service-ticker" aria-label="Направления работы FlowTech">
+      <div className="ticker-track">
+        {[...labels, ...labels].map((label, index) => (
+          <span className="ticker-item" key={label + index}>
+            {label}<i aria-hidden="true">✳</i>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Services() {
   return (
     <section className="section services-section" id="services">
@@ -182,18 +198,46 @@ function WhySection() {
 
 function Cases() {
   const [active, setActive] = useState(0);
+  const trackRef = useRef(null);
   const max = demoCases.length;
-  const change = (direction) => setActive((current) => (current + direction + max) % max);
+
+  const goToCase = (index) => {
+    const next = (index + max) % max;
+    setActive(next);
+    const card = trackRef.current?.children[next];
+    card?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'start',
+    });
+  };
+
+  const handleTrackScroll = (event) => {
+    const track = event.currentTarget;
+    const cards = Array.from(track.children);
+    if (!cards.length) return;
+    const trackStart = track.getBoundingClientRect().left;
+    let nearestIndex = 0;
+    let nearestDistance = Infinity;
+    cards.forEach((card, index) => {
+      const distance = Math.abs(card.getBoundingClientRect().left - trackStart);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    setActive(nearestIndex);
+  };
 
   return (
     <section className="section cases-section" id="cases">
       <div className="container">
         <SectionTitle number="02" eyebrow="НАШИ КЕЙСЫ" title={<>Решения для разных<br /><em>сфер бизнеса</em></>} text="Демонстрационные концепции, показывающие, как цифровые инструменты решают реальные задачи." action={{ href: '#contact', label: 'Обсудить свой проект' }} />
-        <div className="cases-grid">
+        <div className="cases-grid" ref={trackRef} onScroll={handleTrackScroll} aria-label="Примеры концепций проектов">
           {demoCases.map((item, index) => (
-            <article className={'case-card' + (active === index ? ' is-featured' : '')} key={item.number} onMouseEnter={() => setActive(index)}>
+            <article className={'case-card' + (active === index ? ' is-featured' : '')} key={item.number} onFocus={() => setActive(index)}>
               <div className="case-image">
-                <img src={[images.salon, images.coffee, images.fitness, images.school][index]} alt={item.imageAlt} loading="lazy" />
+                <img src={[images.salon, images.coffee, images.fitness, images.school][index]} alt={item.imageAlt} loading="lazy" decoding="async" />
                 <span className="case-number">{item.number}</span>
                 <span className="case-demo">ДЕМО-КОНЦЕПТ</span>
               </div>
@@ -207,8 +251,11 @@ function Cases() {
           ))}
         </div>
         <div className="cases-controls">
-          <span>0{active + 1} <i /> 0{max}</span>
-          <div><button type="button" aria-label="Предыдущий кейс" onClick={() => change(-1)}><Arrow left /></button><button type="button" aria-label="Следующий кейс" onClick={() => change(1)}><Arrow /></button></div>
+          <span aria-live="polite">0{active + 1} <i /> 0{max}</span>
+          <div>
+            <button type="button" aria-label="Предыдущий кейс" onClick={() => goToCase(active - 1)}><Arrow left /></button>
+            <button type="button" aria-label="Следующий кейс" onClick={() => goToCase(active + 1)}><Arrow /></button>
+          </div>
         </div>
         <p className="demo-disclaimer">Кейсы на этой странице — демонстрационные концепции, а не отчёты о выполненных проектах. Реальные работы и результаты будут добавляться с согласия клиентов.</p>
       </div>
@@ -341,7 +388,30 @@ export default function App() {
       }
     };
     anchorLinks.forEach((link) => link.addEventListener('click', onClick));
-    return () => anchorLinks.forEach((link) => link.removeEventListener('click', onClick));
+
+    const revealItems = document.querySelectorAll('.section-title, .service-card, .benefit-item, .case-card, .process-step, .trust-card, .faq-item');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      revealItems.forEach((item) => item.classList.add('is-visible'));
+      return () => anchorLinks.forEach((link) => link.removeEventListener('click', onClick));
+    }
+
+    document.documentElement.classList.add('has-reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+    revealItems.forEach((item) => observer.observe(item));
+
+    return () => {
+      observer.disconnect();
+      document.documentElement.classList.remove('has-reveal');
+      anchorLinks.forEach((link) => link.removeEventListener('click', onClick));
+    };
   }, []);
 
   return (
@@ -349,6 +419,7 @@ export default function App() {
       <Header />
       <main>
         <Hero />
+        <ServiceTicker />
         <Services />
         <WhySection />
         <Cases />
