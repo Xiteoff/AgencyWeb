@@ -2,7 +2,7 @@ name: Build website
 
 on:
   push:
-    branches: [main, develop, flowtech-redesign]
+    branches: [main, develop, flowtech-redesign, flowtech-polish]
   pull_request:
     branches: [main, develop]
 
