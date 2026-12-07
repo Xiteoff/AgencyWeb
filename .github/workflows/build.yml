@@ -2,9 +2,9 @@ name: Build website
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, flowtech-redesign]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   build:
@@ -16,7 +16,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Build
