@@ -118,10 +118,10 @@ function Hero() {
           </div>
         </div>
         <div className="hero-stats">
-          <div><strong>50<span>+</span></strong><small>реализованных<br />проектов</small></div>
-          <div><strong>100<span>%</span></strong><small>вовлечённость<br />в каждый проект</small></div>
-          <div><strong>1<span>→</span>∞</strong><small>задач, которые<br />можно упростить</small></div>
-          <div><strong>от 2 дней</strong><small>на старт<br />проекта</small></div>
+          <div><strong>5</strong><small>направлений<br />работы</small></div>
+          <div><strong>1</strong><small>команда для<br />ваших задач</small></div>
+          <div><strong>Под ключ</strong><small>от идеи до<br />запуска</small></div>
+          <div><strong>AI + IT</strong><small>технологии с<br />понятной целью</small></div>
         </div>
       </div>
     </section>
