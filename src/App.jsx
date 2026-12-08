@@ -45,7 +45,7 @@ function Logo({ footer = false }) {
   );
 }
 
-function Header() {
+function Header({ onOpenContact }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -73,7 +73,7 @@ function Header() {
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
           {navLinks.map((item) => <a key={item.href} href={item.href} onClick={(event) => handleNav(event, item)}>{item.label}</a>)}
-          <a className="button button-dark nav-cta" href="#contact" onClick={() => setMenuOpen(false)}>Оставить заявку <Arrow diagonal /></a>
+          <button className="button button-dark nav-cta" type="button" onClick={() => { setMenuOpen(false); onOpenContact(); }}>Оставить заявку <Arrow diagonal /></button>
         </nav>
       </div>
     </header>
@@ -93,7 +93,7 @@ function SectionHeading({ number, title, description, href, linkLabel }) {
   );
 }
 
-function Hero() {
+function Hero({ onOpenContact }) {
   return (
     <section className="hero" id="top">
       <div className="container hero-layout">
@@ -102,7 +102,7 @@ function Hero() {
           <h1>Упаковываем ваш бизнес <em>в цифровые решения</em></h1>
           <p className="hero-description">Создаём современные сайты, чат-боты и автоматизируем бизнес-процессы с помощью нейросетей и цифровых инструментов. Под ключ — от идеи до готовой системы.</p>
           <div className="hero-actions">
-            <a className="button button-dark" href="#contact">Обсудить проект <Arrow /></a>
+            <button className="button button-dark" type="button" onClick={onOpenContact}>Обсудить проект <Arrow /></button>
             <a className="button button-outline" href="#services">Посмотреть услуги</a>
           </div>
           <div className="hero-stats">
@@ -164,7 +164,7 @@ function Services() {
   );
 }
 
-function WhyAndAside() {
+function WhyAndAside({ onOpenContact }) {
   const benefits = [
     ['bolt', 'Индивидуальный подход', 'к каждому проекту'],
     ['shield', 'Чёткие сроки', 'и прозрачный процесс'],
@@ -197,7 +197,7 @@ function WhyAndAside() {
         <div className="side-cta-copy">
           <h2>Ваш бизнес<br />достоин большего</h2>
           <p>Оставьте заявку — мы подскажем, какое решение подойдёт именно вам.</p>
-          <a className="button button-dark" href="#contact">Оставить заявку <Arrow /></a>
+          <button className="button button-dark" type="button" onClick={onOpenContact}>Оставить заявку <Arrow /></button>
         </div>
         <img src={images.side} alt="Светлый современный офис" loading="lazy" />
       </aside>
@@ -298,22 +298,37 @@ function ProcessAndReview() {
   );
 }
 
-function FinalCta() {
+function FinalCta({ onOpenContact }) {
   return (
     <section className="final-cta" id="contact">
       <img src={images.cta} alt="" aria-hidden="true" loading="lazy" />
       <div className="final-cta-overlay" />
       <div className="container final-cta-inner">
         <div className="final-cta-copy"><span>ГОТОВЫ РАЗВИВАТЬ БИЗНЕС?</span><h2>Обсудим ваш проект<br />и подберём лучшее решение</h2></div>
-        <a className="button button-cream" href="#contact-form">Оставить заявку <Arrow /></a>
+        <button className="button button-cream" type="button" onClick={onOpenContact}>Оставить заявку <Arrow /></button>
         <div className="final-cta-note">Ваш успех —<br />наша цель <span>↙</span></div>
       </div>
     </section>
   );
 }
 
-function ContactForm() {
+function ContactForm({ open, onClose }) {
   const [status, setStatus] = useState({ type: '', message: '' });
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -334,9 +349,12 @@ function ContactForm() {
   }
 
   return (
-    <section className="contact-form-section" id="contact-form">
-      <div className="container contact-form-inner">
-        <div><span className="eyebrow">СДЕЛАЕМ СЛЕДУЮЩИЙ ШАГ ВМЕСТЕ</span><h2>Расскажите о своей задаче</h2><p>Оставьте контакты — обсудим проект и предложим подходящий формат работы.</p></div>
+    <div className="contact-modal" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="contact-dialog" role="dialog" aria-modal="true" aria-labelledby="contact-title">
+        <button className="modal-close" type="button" onClick={onClose} aria-label="Закрыть форму">×</button>
+        <span className="eyebrow">ОБСУДИМ ВАШУ ЗАДАЧУ</span>
+        <h2 id="contact-title">Расскажите о проекте</h2>
+        <p>Оставьте контакты — обсудим задачу и предложим подходящий формат работы.</p>
         <form className="contact-form" onSubmit={handleSubmit}>
           <label>Имя<input name="name" placeholder="Как к вам обращаться?" autoComplete="name" required /></label>
           <label>Контакт для связи<input name="contact" placeholder="Telegram, телефон или email" required /></label>
@@ -353,8 +371,8 @@ function ContactForm() {
           <p className="form-note">{!site.formEndpoint || !site.privacyPolicyUrl ? 'Демонстрационная форма. Для приёма заявок подключите formEndpoint и privacyPolicyUrl в src/data/site.js.' : 'Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.'}</p>
           {status.message && <p className={'form-status ' + status.type} role="status">{status.message}</p>}
         </form>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -383,7 +401,7 @@ function Footer() {
   );
 }
 
-export default function App() {
+export default function App() {\n  const [contactOpen, setContactOpen] = useState(false);
   useEffect(() => {
     const links = document.querySelectorAll('a[href^="#"]');
     const onClick = (event) => {
@@ -401,15 +419,15 @@ export default function App() {
 
   return (
     <>
-      <Header />
+      <Header onOpenContact={() => setContactOpen(true)} />
       <main>
-        <Hero />
+        <Hero onOpenContact={() => setContactOpen(true)} />
         <Services />
-        <WhyAndAside />
+        <WhyAndAside onOpenContact={() => setContactOpen(true)} />
         <Cases />
         <ProcessAndReview />
-        <FinalCta />
-        <ContactForm />
+        <FinalCta onOpenContact={() => setContactOpen(true)} />
+        <ContactForm open={contactOpen} onClose={() => setContactOpen(false)} />
       </main>
       <Footer />
     </>
