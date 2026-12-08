@@ -2,7 +2,7 @@ name: Visual browser checks
 
 on:
   push:
-    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple']
+    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*']
   workflow_dispatch:
 
 permissions:
