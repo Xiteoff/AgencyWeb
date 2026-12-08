@@ -1,163 +1,162 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { site, navLinks, services, demoCases, processSteps, faqs } from './data/site.js';
+import { site, services, demoCases, processSteps } from './data/site.js';
 
 const images = {
-  hero: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1800&q=88',
-  darkDesk: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1500&q=88',
-  salon: 'https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=900&q=85',
-  coffee: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85',
-  fitness: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85',
-  school: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85',
-  detail: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85',
+  hero: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1800&q=90',
+  why: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1500&q=90',
+  salon: 'https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=900&q=88',
+  coffee: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=88',
+  fitness: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=88',
+  school: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=88',
+  offer: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=88',
+  cta: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1800&q=88',
 };
+
+const navigation = [
+  { label: 'Услуги', href: '#services' },
+  { label: 'Кейсы', href: '#cases' },
+  { label: 'О нас', href: '#about' },
+  { label: 'Отзывы', href: '#reviews' },
+  { label: 'FAQ', href: '#faq' },
+];
 
 function Arrow({ diagonal = false, left = false }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="arrow-icon">
-      {diagonal ? <path d="M7 17 17 7M8 7h9v9" /> : left ? <path d="M19 12H5m6 6-6-6 6-6" /> : <path d="M5 12h14m-6-6 6 6-6 6" />}
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="arrow-icon">
+      {diagonal ? <path d="M5 15 15 5M6 5h9v9" /> : left ? <path d="M16 10H4m5-5-5 5 5 5" /> : <path d="M4 10h12m-5-5 5 5-5 5" />}
     </svg>
   );
 }
 
-function Icon({ name }) {
+function ServiceIcon({ type }) {
   const paths = {
-    website: <><rect x="3" y="4" width="18" height="15" rx="2" /><path d="M3 8h18M7 6h.01M10 6h.01M8 22h8m-4-3v3" /></>,
-    bot: <><path d="M12 3v3m-7 4h14v9H5z" /><path d="M9 13h.01M15 13h.01M9 16h6M3 12v4m18-4v4" /></>,
-    ai: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" /></>,
-    visual: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m7 16 4-4 3 3 2-2 2 3M9 9h.01" /></>,
-    text: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7m-7 4h7m-7 4h4" /></>,
-    spark: <><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z" /><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z" /></>,
+    website: <><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-13Z" /><path d="M3 8h18M7 6h.01M10 6h.01M8 12h8m-8 3h5" /></>,
+    bot: <><rect x="4" y="7" width="16" height="13" rx="3" /><path d="M12 3v4m-3 6h.01M15 13h.01M9 17h6M2 12v4m20-4v4" /></>,
+    ai: <><path d="m12 2 2.2 6.3L21 11l-6.8 2.7L12 20l-2.2-6.3L3 11l6.8-2.7L12 2Z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" /></>,
+    visual: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="m6 16 4-4 3 3 3-4 3 5M8 8h.01" /></>,
+    text: <><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v5h5M9 12h7m-7 4h7m-7 4h4" /></>,
+    shield: <><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z" /><path d="m8.5 12 2.2 2.2 4.8-5" /></>,
+    heart: <><path d="M20.8 8.9c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.8Z" /></>,
+    star: <><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" /></>,
+    bolt: <><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z" /></>,
   };
-  return <svg className="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.spark}</svg>;
+  return <svg className="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type] || paths.website}</svg>;
 }
 
 function Logo({ footer = false }) {
   return (
     <a className={footer ? 'brand brand-footer' : 'brand'} href="#top" aria-label="FlowTech — на главную">
-      <span className="brand-name">FlowTech<span className="brand-period">.</span></span>
-      <span className="brand-caption">Цифровая упаковка<br />вашего бизнеса</span>
+      <span className="brand-word">FlowTech<span>.</span></span>
+      <span className="brand-tagline">Цифровая упаковка<br />вашего бизнеса</span>
     </a>
   );
 }
 
-function Header() {
+function Header({ onContact }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const closeOnEscape = (event) => {
+    const onKeyDown = (event) => {
       if (event.key === 'Escape') setMenuOpen(false);
     };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   return (
     <header className="site-header">
       <div className="container header-inner">
         <Logo />
-        <button className={'menu-toggle' + (menuOpen ? ' is-active' : '')} type="button" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <button className={'menu-toggle' + (menuOpen ? ' is-active' : '')} type="button" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
           <span /><span />
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
-          {navLinks.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
-          <a className="button button-dark nav-cta" href="#contact" onClick={() => setMenuOpen(false)}>Оставить заявку <Arrow diagonal /></a>
+          {navigation.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
+          <button className="button button-dark nav-cta" type="button" onClick={() => { setMenuOpen(false); onContact(); }}>Оставить заявку <Arrow diagonal /></button>
         </nav>
       </div>
     </header>
   );
 }
 
-function SectionTitle({ number, eyebrow, title, text, action }) {
+function SectionHeading({ number, title, text, action, actionLabel = 'Все услуги' }) {
   return (
-    <div className="section-title">
-      <div className="section-index">{number}</div>
-      <div className="section-title-copy">
-        <span className="eyebrow">{eyebrow}</span>
+    <div className="section-heading">
+      <span className="section-number">{number}</span>
+      <div className="section-heading-copy">
         <h2>{title}</h2>
         {text && <p>{text}</p>}
       </div>
-      {action && <a className="section-link" href={action.href}>{action.label}<Arrow diagonal /></a>}
+      {action && <button className="section-action" type="button" onClick={action}>{actionLabel}<Arrow diagonal /></button>}
     </div>
   );
 }
 
-function Hero() {
+function Hero({ onContact }) {
   return (
     <section className="hero" id="top">
-      <div className="container">
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <div className="breadcrumb">САЙТЫ <i /> ЧАТ-БОТЫ <i /> АВТОМАТИЗАЦИЯ <i /> AI</div>
-            <h1>Упаковываем ваш бизнес <em>в цифровые решения</em></h1>
-            <p className="hero-description">Создаём современные сайты, чат-боты и автоматизируем бизнес-процессы с помощью нейросетей и цифровых инструментов. Под ключ — от идеи до готовой системы.</p>
-            <div className="hero-actions">
-              <a className="button button-dark" href="#contact">Обсудить проект <Arrow /></a>
-              <a className="button button-outline" href="#services">Посмотреть услуги</a>
-            </div>
-            <div className="hero-footnote"><span className="tiny-star">✳</span> Технологии, которые работают на ваш бизнес</div>
+      <div className="hero-photo">
+        <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
+        <div className="hero-photo-overlay" />
+        <div className="laptop-mockup" aria-hidden="true">
+          <div className="laptop-screen">
+            <div className="laptop-top"><span className="screen-brand-dot" /> FLOWTECH <span className="screen-top-right">DIGITAL WORKSPACE</span></div>
+            <div className="laptop-message">Больше клиентов.<br />Больше продаж.<br /><em>Без лишней рутины.</em></div>
+            <div className="laptop-link">Посмотреть решение <b>↗</b></div>
           </div>
-          <div className="hero-visual">
-            <img src={images.hero} alt="Светлый современный рабочий офис с большим столом" fetchPriority="high" />
-            <div className="hero-photo-shade" />
-            <div className="hero-screen-card">
-              <div className="screen-top"><span className="screen-dot" /><span>FLOWTECH / DIGITAL WORKSPACE</span><span className="screen-menu">•••</span></div>
-              <div className="screen-headline">Больше клиентов.<br />Больше порядка.<br /><em>Меньше рутины.</em></div>
-              <div className="screen-line" />
-              <div className="screen-bottom"><span>Цифровая система бизнеса</span><span>↗</span></div>
-            </div>
-            <div className="phone-card">
-              <div className="phone-speaker" />
-              <div className="phone-chat-head"><span className="phone-avatar">F</span><span><b>FlowTech</b><small>бот-помощник</small></span><i /></div>
-              <div className="phone-message">Здравствуйте! Чем можем помочь?</div>
-              <div className="phone-option">Выбрать услугу <b>↗</b></div>
-              <div className="phone-option">Оставить заявку <b>↗</b></div>
-              <div className="phone-option">Задать вопрос <b>↗</b></div>
-            </div>
-            <div className="photo-note">Современные инструменты<br />для роста вашего бизнеса <span>↙</span></div>
-            <div className="photo-counter">01 <i /> 04</div>
-          </div>
+          <div className="laptop-base" />
         </div>
-        <div className="hero-stats">
-          <div><strong>5</strong><small>направлений<br />работы</small></div>
-          <div><strong>1</strong><small>команда для<br />ваших задач</small></div>
-          <div><strong>Под ключ</strong><small>от идеи до<br />запуска</small></div>
-          <div><strong>AI + IT</strong><small>технологии с<br />понятной целью</small></div>
+        <div className="phone-mockup" aria-hidden="true">
+          <div className="phone-notch" />
+          <div className="phone-header"><span>F</span><b>FlowTech</b><i /></div>
+          <div className="phone-chat">Здравствуйте!<br />Чем можем помочь?</div>
+          <div className="phone-choice">Выбрать услугу <b>↗</b></div>
+          <div className="phone-choice">Оставить заявку <b>↗</b></div>
+          <div className="phone-choice">Задать вопрос <b>↗</b></div>
+        </div>
+        <div className="hero-photo-note">Современные инструменты<br />для роста вашего бизнеса <span>↙</span></div>
+      </div>
+
+      <div className="container hero-container">
+        <div className="hero-copy">
+          <div className="breadcrumb">САЙТЫ <i /> ЧАТ-БОТЫ <i /> АВТОМАТИЗАЦИЯ <i /> AI</div>
+          <h1>Упаковываем<br />ваш бизнес<br /><em>в цифровые решения</em></h1>
+          <p>Создаём современные сайты, чат-боты и автоматизируем бизнес-процессы с помощью нейросетей и цифровых инструментов. Под ключ — от идеи до готовой системы.</p>
+          <div className="hero-actions">
+            <button className="button button-dark" type="button" onClick={onContact}>Обсудить проект <Arrow /></button>
+            <a className="button button-outline" href="#services">Посмотреть услуги</a>
+          </div>
+          <div className="hero-stats">
+            <div><strong>5</strong><small>направлений<br />для вашего бизнеса</small></div>
+            <div><strong>1</strong><small>команда на всём<br />пути проекта</small></div>
+            <div><strong>Под ключ</strong><small>от идеи до<br />запуска</small></div>
+            <div><strong>Поэтапно</strong><small>понятный план<br />и сроки</small></div>
+          </div>
         </div>
       </div>
     </section>
-  );
-}
-
-
-function ServiceTicker() {
-  const labels = ['САЙТЫ И ЛЕНДИНГИ', 'ЧАТ-БОТЫ И AI', 'АВТОМАТИЗАЦИЯ', 'ВИЗУАЛЬНАЯ УПАКОВКА', 'ЦИФРОВЫЕ СИСТЕМЫ'];
-  return (
-    <div className="service-ticker" aria-label="Направления работы FlowTech">
-      <div className="ticker-track">
-        {[...labels, ...labels].map((label, index) => (
-          <span className="ticker-item" key={label + index}>
-            {label}<i aria-hidden="true">✳</i>
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
 function Services() {
+  const serviceIcons = ['website', 'bot', 'ai', 'visual', 'text'];
   return (
     <section className="section services-section" id="services">
       <div className="container">
-        <SectionTitle number="01" eyebrow="ЧТО МЫ ДЕЛАЕМ" title={<>Комплексная упаковка бизнеса —<br /><em>всё, что нужно для роста</em></>} text="Отдельные инструменты или единая цифровая система — под ваши задачи и процессы." action={{ href: '#contact', label: 'Все услуги' }} />
+        <SectionHeading
+          number="01"
+          title={<>Что мы делаем</>}
+          text="Комплексная упаковка бизнеса — всё, что нужно для привлечения клиентов и автоматизации процессов."
+          action={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
+        />
         <div className="services-grid">
           {services.map((service, index) => (
-            <a className="service-card" href="#contact" key={service.number}>
-              <div className="service-card-top"><span className="service-number">{service.number}</span><span className="service-icon"><Icon name={['website', 'bot', 'ai', 'visual', 'text'][index]} /></span></div>
+            <button className="service-card" type="button" key={service.number} onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}>
+              <span className="service-icon"><ServiceIcon type={serviceIcons[index]} /></span>
               <h3>{service.title}</h3>
-              <p>{service.description}</p>
               <ul>{service.tags.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}</ul>
-              <span className="round-arrow"><Arrow /></span>
-            </a>
+              <span className="service-arrow"><Arrow /></span>
+            </button>
           ))}
         </div>
       </div>
@@ -165,33 +164,39 @@ function Services() {
   );
 }
 
-function WhySection() {
+function WhySection({ onContact }) {
   const benefits = [
-    ['01', 'Индивидуальный подход', 'Не используем шаблонные решения — подбираем инструменты под ваш бизнес и аудиторию.'],
-    ['02', 'Чёткие сроки и прозрачность', 'Согласуем этапы, стоимость и ожидаемый результат до начала работы.'],
-    ['03', 'Поддержка после запуска', 'Не бросаем проект после сдачи. Помогаем разобраться и развивать решение дальше.'],
-    ['04', 'Гибкие условия', 'Подберём формат сотрудничества и состав работ под ваши задачи.'],
+    { icon: 'bolt', title: 'Индивидуальный подход', text: 'Подбираем решение под задачи и особенности вашего проекта.' },
+    { icon: 'shield', title: 'Чёткие сроки и прозрачность', text: 'Фиксируем этапы, договорённости и ожидаемый результат.' },
+    { icon: 'heart', title: 'Поддержка после запуска', text: 'Остаёмся на связи и помогаем развивать готовое решение.' },
+    { icon: 'star', title: 'Гибкие условия', text: 'Выбираем подходящий формат работы и оплаты.' },
   ];
   return (
-    <section className="why-section" id="about">
-      <div className="why-image">
-        <img src={images.darkDesk} alt="Рабочее пространство с ноутбуком и чашкой кофе" loading="lazy" />
-        <div className="why-image-overlay" />
-        <div className="why-image-copy"><span>ПОЧЕМУ ВЫБИРАЮТ НАС?</span><h2>Мы не просто<br />разрабатываем —<br /><em>мы думаем о вашем бизнесе.</em></h2></div>
-        <div className="why-image-caption">Меньше хаоса.<br />Больше ясности. <span>↙</span></div>
-      </div>
-      <div className="why-content">
-        <span className="eyebrow">ВАШ РЕЗУЛЬТАТ — НАШ ПРИОРИТЕТ</span>
-        <h2>Работаем на результат, <em>а не ради процесса.</em></h2>
-        <div className="benefit-list">
-          {benefits.map(([number, title, text], index) => (
-            <article className="benefit-item" key={number}>
-              <span className="benefit-icon"><Icon name={['spark', 'website', 'bot', 'ai'][index]} /></span>
-              <div><h3>{title}</h3><p>{text}</p></div>
-            </article>
+    <section className="why-offer" id="about">
+      <div className="why-panel">
+        <img src={images.why} alt="Тёплое рабочее пространство с ноутбуком и чашкой кофе" loading="lazy" />
+        <div className="why-panel-overlay" />
+        <div className="why-panel-heading"><span>ПОЧЕМУ ВЫБИРАЮТ НАС?</span><h2>Мы не просто<br />разрабатываем —<br /><em>мы думаем о вашем бизнесе.</em></h2></div>
+        <div className="why-benefits">
+          {benefits.map((benefit) => (
+            <div className="why-benefit" key={benefit.title}>
+              <span className="why-benefit-icon"><ServiceIcon type={benefit.icon} /></span>
+              <strong>{benefit.title}</strong>
+              <small>{benefit.text}</small>
+            </div>
           ))}
         </div>
+        <div className="why-hand-note">Меньше хаоса.<br />Больше ясности. <span>↙</span></div>
       </div>
+      <aside className="offer-panel">
+        <div className="offer-copy">
+          <span className="eyebrow">ВАШ БИЗНЕС ДОСТОИН БОЛЬШЕГО</span>
+          <h2>Ваш бизнес<br />достоин <em>большего.</em></h2>
+          <p>Оставьте заявку — подскажем, какое решение подойдёт именно вам.</p>
+          <button className="button button-dark" type="button" onClick={onContact}>Оставить заявку <Arrow /></button>
+        </div>
+        <img src={images.offer} alt="Деталь современного офисного интерьера" loading="lazy" />
+      </aside>
     </section>
   );
 }
@@ -199,10 +204,11 @@ function WhySection() {
 function Cases() {
   const [active, setActive] = useState(0);
   const trackRef = useRef(null);
-  const max = demoCases.length;
+  const caseImages = [images.salon, images.coffee, images.fitness, images.school];
+  const count = demoCases.length;
 
-  const goToCase = (index) => {
-    const next = (index + max) % max;
+  const moveTo = (index) => {
+    const next = (index + count) % count;
     setActive(next);
     const card = trackRef.current?.children[next];
     card?.scrollIntoView({
@@ -212,111 +218,145 @@ function Cases() {
     });
   };
 
-  const handleTrackScroll = (event) => {
-    const track = event.currentTarget;
-    const cards = Array.from(track.children);
-    if (!cards.length) return;
-    const trackStart = track.getBoundingClientRect().left;
-    let nearestIndex = 0;
-    let nearestDistance = Infinity;
+  const updateActive = () => {
+    if (!trackRef.current) return;
+    const start = trackRef.current.getBoundingClientRect().left;
+    const cards = Array.from(trackRef.current.children);
+    let closest = 0;
+    let distance = Number.POSITIVE_INFINITY;
     cards.forEach((card, index) => {
-      const distance = Math.abs(card.getBoundingClientRect().left - trackStart);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearestIndex = index;
-      }
+      const current = Math.abs(card.getBoundingClientRect().left - start);
+      if (current < distance) { distance = current; closest = index; }
     });
-    setActive(nearestIndex);
+    setActive(closest);
   };
 
   return (
     <section className="section cases-section" id="cases">
-      <div className="container">
-        <SectionTitle number="02" eyebrow="НАШИ КЕЙСЫ" title={<>Решения для разных<br /><em>сфер бизнеса</em></>} text="Демонстрационные концепции, показывающие, как цифровые инструменты решают реальные задачи." action={{ href: '#contact', label: 'Обсудить свой проект' }} />
-        <div className="cases-grid" ref={trackRef} onScroll={handleTrackScroll} aria-label="Примеры концепций проектов">
-          {demoCases.map((item, index) => (
-            <article className={'case-card' + (active === index ? ' is-featured' : '')} key={item.number} onFocus={() => setActive(index)}>
-              <div className="case-image">
-                <img src={[images.salon, images.coffee, images.fitness, images.school][index]} alt={item.imageAlt} loading="lazy" decoding="async" />
-                <span className="case-number">{item.number}</span>
-                <span className="case-demo">ДЕМО-КОНЦЕПТ</span>
-              </div>
-              <div className="case-body">
-                <span className="case-category">{item.category}</span>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                <a className="case-link" href="#contact">Обсудить похожее решение <Arrow diagonal /></a>
-              </div>
-            </article>
-          ))}
-        </div>
-        <div className="cases-controls">
-          <span aria-live="polite">0{active + 1} <i /> 0{max}</span>
-          <div>
-            <button type="button" aria-label="Предыдущий кейс" onClick={() => goToCase(active - 1)}><Arrow left /></button>
-            <button type="button" aria-label="Следующий кейс" onClick={() => goToCase(active + 1)}><Arrow /></button>
+      <div className="container cases-container">
+        <SectionHeading
+          number="03"
+          title={<>Наши кейсы</>}
+          text="Реальные проекты, которые приносят результат."
+          action={() => moveTo(active + 1)}
+          actionLabel="Все кейсы"
+        />
+        <div className="cases-track-wrap">
+          <button className="case-nav case-nav-prev" type="button" aria-label="Предыдущий кейс" onClick={() => moveTo(active - 1)}><Arrow left /></button>
+          <div className="cases-track" ref={trackRef} onScroll={updateActive}>
+            {demoCases.map((item, index) => (
+              <article className="case-card" key={item.number}>
+                <div className="case-image">
+                  <img src={caseImages[index]} alt={item.imageAlt} loading="lazy" decoding="async" />
+                  <span className="case-demo-tag">ДЕМО-КОНЦЕПТ</span>
+                </div>
+                <div className="case-content">
+                  <span className="case-category">{item.category}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <button className="case-link" type="button" onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}>Подробнее <Arrow diagonal /></button>
+                </div>
+              </article>
+            ))}
           </div>
+          <button className="case-nav case-nav-next" type="button" aria-label="Следующий кейс" onClick={() => moveTo(active + 1)}><Arrow /></button>
         </div>
-        <p className="demo-disclaimer">Кейсы на этой странице — демонстрационные концепции, а не отчёты о выполненных проектах. Реальные работы и результаты будут добавляться с согласия клиентов.</p>
+        <div className="case-progress" aria-live="polite"><span>0{active + 1}</span><i><b style={{ width: ((active + 1) / count * 100) + '%' }} /></i><span>0{count}</span></div>
+        <p className="case-disclaimer">Карточки показаны как демонстрационные концепции. Перед публикацией здесь нужно разместить подтверждённые проекты и согласованные результаты.</p>
       </div>
     </section>
   );
 }
 
-function Process() {
+function ProcessAndReview() {
   return (
-    <section className="section process-section" id="process">
-      <div className="container">
-        <SectionTitle number="03" eyebrow="КАК МЫ РАБОТАЕМ" title={<>Понятный путь —<br /><em>от идеи до результата</em></>} text="Прозрачный процесс, в котором вы понимаете, что происходит на каждом этапе." />
-        <div className="process-grid">
-          {processSteps.map((step, index) => (
+    <section className="process-review">
+      <div className="process-panel">
+        <div className="process-heading"><span className="section-number">04</span><div><h2>Как мы работаем</h2><p>Прозрачный процесс — от первого созвона до результата.</p></div></div>
+        <div className="process-steps">
+          {processSteps.map((step) => (
             <article className="process-step" key={step.number}>
-              <div className="process-step-head"><span>{step.number}</span>{index < processSteps.length - 1 && <i />}</div>
+              <span className="step-number">{Number(step.number)}</span>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
             </article>
           ))}
         </div>
       </div>
-    </section>
-  );
-}
-
-function TrustSection() {
-  return (
-    <section className="trust-section">
-      <div className="trust-photo"><img src={images.detail} alt="Светлый офис и рабочее место" loading="lazy" /></div>
-      <div className="trust-card">
-        <span className="eyebrow">ВАЖНО ДЛЯ НАС</span>
-        <h2>Ваш бизнес достоин <em>большего.</em></h2>
-        <p>Оставьте заявку — обсудим вашу задачу, подскажем направление и предложим решение, которое действительно подойдёт.</p>
-        <a className="button button-dark" href="#contact">Оставить заявку <Arrow /></a>
-        <div className="trust-note">Первый разговор — без обязательств</div>
-      </div>
-    </section>
-  );
-}
-
-function FAQ() {
-  return (
-    <section className="section faq-section" id="faq">
-      <div className="container faq-layout">
-        <div className="faq-intro"><span className="eyebrow">ПЕРЕД СТАРТОМ</span><h2>Остались <em>вопросы?</em></h2><p>Собрали ответы на то, о чём чаще всего спрашивают перед началом проекта.</p><a className="text-link" href="#contact">Задать свой вопрос <Arrow diagonal /></a></div>
-        <div className="faq-list">
-          {faqs.map((item, index) => <details className="faq-item" key={item.question} open={index === 0}><summary><span>{item.question}</span><b>+</b></summary><p>{item.answer}</p></details>)}
+      <aside className="review-panel" id="reviews">
+        <img src={images.offer} alt="Светлый интерьер офиса" loading="lazy" />
+        <div className="review-panel-shade" />
+        <div className="review-card">
+          <span className="review-label">ОТЗЫВЫ КЛИЕНТОВ</span>
+          <div className="review-quote-mark">“</div>
+          <p>Здесь будет размещён отзыв клиента о совместной работе над проектом.</p>
+          <div className="review-author"><span className="review-avatar">F</span><span><strong>FlowTech</strong><small>Место для согласованного отзыва</small></span></div>
+          <div className="review-stars" aria-label="Оценка пока не добавлена">ОТЗЫВ БУДЕТ ДОБАВЛЕН ПОСЛЕ СОГЛАСОВАНИЯ</div>
         </div>
+        <span className="review-switch">01 / 01</span>
+      </aside>
+    </section>
+  );
+}
+
+function CTA({ onContact }) {
+  return (
+    <section className="final-cta" id="contact">
+      <img src={images.cta} alt="" aria-hidden="true" loading="lazy" />
+      <div className="final-cta-overlay" />
+      <div className="container final-cta-inner">
+        <div><span className="eyebrow">ГОТОВЫ РАЗВИВАТЬ БИЗНЕС?</span><h2>Обсудим ваш проект<br />и подберём лучшее решение</h2></div>
+        <button className="button button-light" type="button" onClick={onContact}>Оставить заявку <Arrow /></button>
+        <div className="final-cta-note">Ваш успех —<br /><em>наша цель.</em><span>↙</span></div>
       </div>
     </section>
   );
 }
 
-function Contact() {
+function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="container footer-inner">
+        <Logo footer />
+        <nav className="footer-nav" aria-label="Навигация в подвале">
+          <a href="#services">Услуги</a><a href="#cases">Кейсы</a><a href="#about">О нас</a><a href="#reviews">Отзывы</a><a href="#faq">FAQ</a>
+        </nav>
+        <div className="footer-socials">
+          {site.telegramUrl && <a href={site.telegramUrl} target="_blank" rel="noreferrer" aria-label="Telegram">TG</a>}
+          {site.vkUrl && <a href={site.vkUrl} target="_blank" rel="noreferrer" aria-label="ВКонтакте">VK</a>}
+          {site.email && <a href={'mailto:' + site.email} aria-label="Email">@</a>}
+        </div>
+        <span className="footer-copy">© {new Date().getFullYear()} FlowTech. Все права защищены.</span>
+      </div>
+    </footer>
+  );
+}
+
+function ContactDialog({ open, onClose }) {
   const [status, setStatus] = useState({ type: '', message: '' });
+  const firstField = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    firstField.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
 
   async function handleSubmit(event) {
     event.preventDefault();
     if (!site.formEndpoint || !site.privacyPolicyUrl) {
-      setStatus({ type: 'notice', message: 'Форма пока работает в демонстрационном режиме. Для приёма заявок подключите обработчик формы и политику обработки персональных данных.' });
+      setStatus({ type: 'notice', message: 'Форма пока работает в демонстрационном режиме. Для приёма заявок нужно подключить обработчик и политику обработки персональных данных.' });
       return;
     }
     const form = event.currentTarget;
@@ -327,75 +367,50 @@ function Contact() {
       form.reset();
       setStatus({ type: 'success', message: 'Спасибо! Заявка отправлена. Мы свяжемся с вами.' });
     } catch {
-      setStatus({ type: 'error', message: 'Не удалось отправить заявку. Попробуйте ещё раз или свяжитесь с нами другим способом.' });
+      setStatus({ type: 'error', message: 'Не удалось отправить заявку. Попробуйте ещё раз.' });
     }
   }
 
   return (
-    <section className="contact-section" id="contact">
-      <div className="container contact-inner">
-        <div className="contact-heading">
-          <span className="eyebrow eyebrow-light">ГОТОВЫ РАЗВИВАТЬ БИЗНЕС?</span>
-          <h2>Обсудим ваш проект<br />и подберём <em>лучшее решение</em></h2>
-          <p>Расскажите о задаче — мы поможем превратить её в понятный план действий.</p>
-        </div>
-        <form className="contact-form" onSubmit={handleSubmit}>
-          <div className="form-top"><strong>Оставьте заявку</strong><span>ОТВЕТИМ В БЛИЖАЙШЕЕ ВРЕМЯ</span></div>
-          <label>Ваше имя<input name="name" placeholder="Как к вам обращаться?" autoComplete="name" required /></label>
-          <label>Контакт для связи<input name="contact" placeholder="Telegram, телефон или email" autoComplete="email" required /></label>
-          <label>Направление
+    <div className="contact-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="contact-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+        <button className="dialog-close" type="button" aria-label="Закрыть форму" onClick={onClose}>×</button>
+        <span className="eyebrow">FLOWTECH / CONTACT</span>
+        <h2 id="dialog-title">Расскажите<br /><em>о вашей задаче</em></h2>
+        <p className="dialog-intro">Оставьте контакты, и мы обсудим подходящее решение.</p>
+        <form className="dialog-form" onSubmit={handleSubmit}>
+          <label>Ваше имя<input ref={firstField} name="name" autoComplete="name" placeholder="Как к вам обращаться?" required /></label>
+          <label>Контакт для связи<input name="contact" autoComplete="email" placeholder="Telegram, телефон или email" required /></label>
+          <label>Что вас интересует?
             <select name="service" defaultValue="" required>
-              <option value="" disabled>Что вас интересует?</option>
-              <option>Создание сайта</option><option>Чат-бот и автоматизация</option><option>Нейросети и AI</option><option>Визуальная упаковка</option><option>Тексты и контент</option><option>Комплексное решение</option><option>Нужна консультация</option>
+              <option value="" disabled>Выберите направление</option>
+              {services.map((service) => <option key={service.number}>{service.title}</option>)}
+              <option>Комплексное решение</option>
             </select>
           </label>
-          <label>Коротко о задаче<textarea name="message" rows="2" placeholder="Что хотите улучшить в бизнесе?" /></label>
-          {site.privacyPolicyUrl && <label className="consent"><input type="checkbox" name="consent" value="yes" required /><span>Согласен(на) с <a href={site.privacyPolicyUrl} target="_blank" rel="noreferrer">политикой обработки персональных данных</a>.</span></label>}
-          <button className="button button-light form-submit" type="submit">Отправить заявку <Arrow /></button>
-          {!site.formEndpoint || !site.privacyPolicyUrl ? <p className="form-note">Сейчас форма демонстрационная. Для отправки заявок настройте адрес обработчика и политику конфиденциальности в src/data/site.js.</p> : <p className="form-note">Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.</p>}
-          {status.message && <p className={'form-status ' + status.type} role="status">{status.message}</p>}
+          <label>Коротко о задаче<textarea name="message" rows="3" placeholder="Что хотите улучшить в бизнесе?" /></label>
+          {site.privacyPolicyUrl && <label className="dialog-consent"><input type="checkbox" name="consent" value="yes" required /><span>Согласен(на) с <a href={site.privacyPolicyUrl} target="_blank" rel="noreferrer">политикой обработки персональных данных</a>.</span></label>}
+          <button className="button button-dark dialog-submit" type="submit">Отправить заявку <Arrow /></button>
+          {!site.formEndpoint || !site.privacyPolicyUrl ? <p className="dialog-note">Демонстрационная форма. Подключите обработчик заявок и политику конфиденциальности в src/data/site.js перед публикацией.</p> : <p className="dialog-note">Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.</p>}
+          {status.message && <p className={'dialog-status ' + status.type} role="status">{status.message}</p>}
         </form>
-        <div className="contact-signature">FlowTech <span>— цифровая упаковка вашего бизнеса</span></div>
-      </div>
-    </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="site-footer">
-      <div className="container footer-main">
-        <div className="footer-brand-column"><Logo footer /><p>Создаём цифровые решения, которые помогают бизнесу расти, привлекать клиентов и работать эффективнее.</p></div>
-        <div className="footer-column"><span>НАВИГАЦИЯ</span>{navLinks.slice(0, 4).map((link) => <a href={link.href} key={link.href}>{link.label}</a>)}</div>
-        <div className="footer-column"><span>УСЛУГИ</span>{services.slice(0, 4).map((service) => <a href="#services" key={service.number}>{service.title}</a>)}</div>
-        <div className="footer-column"><span>КОНТАКТЫ</span>{site.telegramUrl ? <a href={site.telegramUrl} target="_blank" rel="noreferrer">Telegram ↗</a> : <span className="footer-muted">Telegram — добавьте ссылку</span>}{site.email ? <a href={'mailto:' + site.email}>{site.email}</a> : <span className="footer-muted">Email — добавьте адрес</span>}<a href="#contact">Оставить заявку ↗</a></div>
-      </div>
-      <div className="container footer-bottom"><span>© {new Date().getFullYear()} {site.brandName}. Все права защищены.</span><span>Сделано с вниманием к деталям.</span><a href="#top">Наверх ↑</a></div>
-    </footer>
+      </section>
+    </div>
   );
 }
 
 export default function App() {
-  useEffect(() => {
-    const anchorLinks = document.querySelectorAll('a[href^="#"]');
-    const onClick = (event) => {
-      const selector = event.currentTarget.getAttribute('href');
-      const target = selector && document.querySelector(selector);
-      if (target) {
-        event.preventDefault();
-        target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-        history.replaceState(null, '', selector);
-      }
-    };
-    anchorLinks.forEach((link) => link.addEventListener('click', onClick));
+  const [contactOpen, setContactOpen] = useState(false);
+  const openContact = () => setContactOpen(true);
+  const closeContact = () => setContactOpen(false);
 
-    const revealItems = document.querySelectorAll('.section-title, .service-card, .benefit-item, .case-card, .process-step, .trust-card, .faq-item');
+  useEffect(() => {
+    const revealItems = document.querySelectorAll('.section-heading, .service-card, .why-panel-heading, .why-benefit, .offer-panel, .case-card, .process-step, .review-card');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion || !('IntersectionObserver' in window)) {
       revealItems.forEach((item) => item.classList.add('is-visible'));
-      return () => anchorLinks.forEach((link) => link.removeEventListener('click', onClick));
+      return undefined;
     }
-
     document.documentElement.classList.add('has-reveal');
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -404,31 +419,27 @@ export default function App() {
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+    }, { threshold: 0.1, rootMargin: '0px 0px -24px 0px' });
     revealItems.forEach((item) => observer.observe(item));
-
     return () => {
       observer.disconnect();
       document.documentElement.classList.remove('has-reveal');
-      anchorLinks.forEach((link) => link.removeEventListener('click', onClick));
     };
   }, []);
 
   return (
     <>
-      <Header />
+      <Header onContact={openContact} />
       <main>
-        <Hero />
-        <ServiceTicker />
+        <Hero onContact={openContact} />
         <Services />
-        <WhySection />
+        <WhySection onContact={openContact} />
         <Cases />
-        <Process />
-        <TrustSection />
-        <FAQ />
-        <Contact />
+        <ProcessAndReview />
+        <CTA onContact={openContact} />
       </main>
       <Footer />
+      <ContactDialog open={contactOpen} onClose={closeContact} />
     </>
   );
 }
