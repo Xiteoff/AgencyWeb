@@ -326,7 +326,7 @@ function Footer({ onFaq }) {
           {site.vkUrl && <a href={site.vkUrl} target="_blank" rel="noreferrer" aria-label="ВКонтакте">VK</a>}
           {site.email && <a href={'mailto:' + site.email} aria-label="Email">@</a>}
         </div>
-        <span className="footer-copy">© {new Date().getFullYear()} FlowTech. Все права защищены.</span>
+        <span className="footer-copy">© {new Date().getFullYear()} EVOL. Все права защищены.</span>
       </div>
     </footer>
   );
