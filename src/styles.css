@@ -2013,3 +2013,39 @@ html[data-theme="dark"] .step-number {
 @media (prefers-reduced-motion: reduce) {
   .hero-tech-grid, .hero-topography { animation: none !important; }
 }
+
+
+/* Keep the split hero readable in dark mode after the shared art-direction rules. */
+html[data-theme="dark"] .hero { background: #17141d; }
+html[data-theme="dark"] .hero-photo-overlay {
+  background:
+    linear-gradient(90deg,
+      #17141d 0%,
+      #17141d 36%,
+      rgba(23,20,29,.98) 43%,
+      rgba(23,20,29,.84) 51%,
+      rgba(87,65,112,.58) 60%,
+      rgba(82,56,117,.75) 72%,
+      rgba(43,27,66,.96) 100%),
+    linear-gradient(0deg, rgba(10,8,15,.5), transparent 58%);
+}
+html[data-theme="dark"] .hero h1 { color: #f5eff8; }
+html[data-theme="dark"] .hero h1 em { color: #c7a6f2; }
+html[data-theme="dark"] .hero-copy > p,
+html[data-theme="dark"] .breadcrumb,
+html[data-theme="dark"] .hero-stats small { color: #d3c8dc; }
+html[data-theme="dark"] .breadcrumb i { background: #c29bed; }
+html[data-theme="dark"] .hero-stats strong { color: #c7a6f2; }
+html[data-theme="dark"] .hero-stats > div { border-color: rgba(224,202,245,.24); }
+
+@media (max-width: 760px) {
+  html[data-theme="dark"] .hero-photo-overlay {
+    background:
+      linear-gradient(180deg,
+        #17141d 0%,
+        rgba(23,20,29,.98) 34%,
+        rgba(23,20,29,.78) 49%,
+        rgba(89,64,117,.78) 65%,
+        #321e4d 100%);
+  }
+}
