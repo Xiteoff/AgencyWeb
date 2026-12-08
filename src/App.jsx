@@ -20,6 +20,14 @@ const navigation = [
   { label: 'FAQ', href: '#faq' },
 ];
 
+const serviceSummaries = [
+  'Сайты, которые ведут к действию.',
+  'Боты и сценарии без рутины.',
+  'Умные помощники для команды.',
+  'Цельный образ вашего бренда.',
+  'Тексты, которые объясняют ценность.',
+];
+
 function Arrow({ diagonal = false, left = false }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" className="arrow-icon">
@@ -98,39 +106,41 @@ function Hero({ onContact }) {
       <div className="hero-photo">
         <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
         <div className="hero-photo-overlay" />
-        <div className="laptop-mockup" aria-hidden="true">
-          <div className="laptop-screen">
-            <div className="laptop-top"><span className="screen-brand-dot" /> EVOL <span className="screen-top-right">GROW WITH PURPOSE</span></div>
-            <div className="laptop-message">Ясная стратегия.<br />Сильные решения.<br /><em>Устойчивый рост.</em></div>
-            <div className="laptop-link">Посмотреть решение <b>↗</b></div>
+        <div className="growth-visual" aria-hidden="true">
+          <div className="growth-visual-glow" />
+          <div className="growth-orbit growth-orbit-outer">
+            <span className="growth-node growth-node-one" />
+            <span className="growth-node growth-node-two" />
+            <span className="growth-node growth-node-three" />
           </div>
-          <div className="laptop-base" />
-        </div>
-        <div className="phone-mockup" aria-hidden="true">
-          <div className="phone-notch" />
-          <div className="phone-header"><span>E</span><b>EVOL</b><i /></div>
-          <div className="phone-chat">Здравствуйте!<br />Чем можем помочь?</div>
-          <div className="phone-choice">Выбрать услугу <b>↗</b></div>
-          <div className="phone-choice">Оставить заявку <b>↗</b></div>
-          <div className="phone-choice">Задать вопрос <b>↗</b></div>
+          <div className="growth-orbit growth-orbit-inner">
+            <span className="growth-node growth-node-four" />
+            <span className="growth-node growth-node-five" />
+          </div>
+          <div className="growth-core">
+            <span className="growth-core-arrow">↗</span>
+            <strong>EVOL</strong>
+            <small>GROWTH IN MOTION</small>
+          </div>
+          <div className="growth-label growth-label-top"><i /> СТРАТЕГИЯ</div>
+          <div className="growth-label growth-label-bottom"><i /> DIGITAL-СИСТЕМЫ</div>
         </div>
         <div className="hero-photo-note">Современные инструменты<br />для роста вашего бизнеса <span>↙</span></div>
       </div>
 
       <div className="container hero-container">
         <div className="hero-copy">
-          <div className="breadcrumb">EVOL <i /> СТРАТЕГИЯ <i /> DIGITAL <i /> РОСТ БИЗНЕСА</div>
-          <h1>Помогаем бизнесу<br /><em>развиваться и расти</em></h1>
-          <p>Объединяем стратегию, дизайн и digital-инструменты: создаём сайты, автоматизируем процессы и помогаем выстраивать удобный путь клиента — от первого контакта до результата.</p>
+          <div className="breadcrumb">СТРАТЕГИЯ <i /> DIGITAL <i /> РОСТ</div>
+          <h1>Двигаем бизнес<br /><em>вперёд.</em></h1>
+          <p>Сайты, автоматизация и digital-решения, которые освобождают время и помогают расти.</p>
           <div className="hero-actions">
-            <button className="button button-dark" type="button" onClick={onContact}>Обсудить проект <Arrow /></button>
-            <a className="button button-outline" href="#services">Посмотреть услуги</a>
+            <button className="button button-dark" type="button" onClick={onContact}>Обсудить задачу <Arrow /></button>
+            <a className="button button-outline" href="#services">Наши решения</a>
           </div>
           <div className="hero-stats">
-            <div><strong>Стратегия</strong><small>сначала понимаем<br />задачу бизнеса</small></div>
-            <div><strong>Система</strong><small>связываем решения<br />в единый путь</small></div>
-            <div><strong>Под ключ</strong><small>от идеи до<br />запуска</small></div>
-            <div><strong>На рост</strong><small>фокус на целях<br />и развитии</small></div>
+            <div><strong>01</strong><small>Стратегия</small></div>
+            <div><strong>02</strong><small>Digital</small></div>
+            <div><strong>03</strong><small>Рост</small></div>
           </div>
         </div>
       </div>
@@ -146,7 +156,7 @@ function Services({ onContact }) {
         <SectionHeading
           number="01"
           title={<>Инструменты для роста</>}
-          text="Выбираем не отдельные инструменты ради инструментов, а решения под реальные задачи и этап развития бизнеса."
+          text="Не набор услуг. Решения под вашу задачу."
           action={() => document.querySelector(".services-grid")?.scrollIntoView({ behavior: "smooth", block: "center" })}
         />
         <div className="services-grid">
@@ -154,7 +164,7 @@ function Services({ onContact }) {
             <a className="service-card" href="#contact" key={service.number} onClick={(event) => { event.preventDefault(); onContact(); }}>
               <span className="service-icon"><ServiceIcon type={serviceIcons[index]} /></span>
               <h3>{service.title}</h3>
-              <ul>{service.tags.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}</ul>
+              <p className="service-summary">{serviceSummaries[index]}</p>
               <span className="service-arrow"><Arrow /></span>
             </a>
           ))}
@@ -166,23 +176,22 @@ function Services({ onContact }) {
 
 function WhySection({ onContact }) {
   const benefits = [
-    { icon: 'bolt', title: 'Индивидуальный подход', text: 'Подбираем решение под задачи и особенности вашего проекта.' },
-    { icon: 'shield', title: 'Чёткие сроки и прозрачность', text: 'Фиксируем этапы, договорённости и ожидаемый результат.' },
-    { icon: 'heart', title: 'Поддержка после запуска', text: 'Остаёмся на связи и помогаем развивать готовое решение.' },
-    { icon: 'star', title: 'Гибкие условия', text: 'Выбираем подходящий формат работы и оплаты.' },
+    { icon: 'bolt', title: 'Вникаем в задачу' },
+    { icon: 'shield', title: 'Работаем прозрачно' },
+    { icon: 'heart', title: 'На связи после запуска' },
+    { icon: 'star', title: 'Держим фокус на цели' },
   ];
   return (
     <section className="why-offer" id="about">
       <div className="why-panel">
         <img src={images.why} alt="Тёплое рабочее пространство с ноутбуком и чашкой кофе" loading="lazy" />
         <div className="why-panel-overlay" />
-        <div className="why-panel-heading"><span>ПОДХОД EVOL</span><h2>Развитие начинается<br />с ясного понимания.<br /><em>Дальше — правильные решения.</em></h2></div>
+        <div className="why-panel-heading"><span>ПОДХОД EVOL</span><h2>Меньше хаоса.<br /><em>Больше роста.</em></h2></div>
         <div className="why-benefits">
           {benefits.map((benefit) => (
             <div className="why-benefit" key={benefit.title}>
               <span className="why-benefit-icon"><ServiceIcon type={benefit.icon} /></span>
               <strong>{benefit.title}</strong>
-              <small>{benefit.text}</small>
             </div>
           ))}
         </div>
@@ -192,7 +201,7 @@ function WhySection({ onContact }) {
         <div className="offer-copy">
           <span className="eyebrow">EVOL / ПАРТНЁР ПО РАЗВИТИЮ</span>
           <h2>Есть задача?<br />Давайте <em>обсудим.</em></h2>
-          <p>Разберём вашу ситуацию и наметим подходящий следующий шаг.</p>
+          <p>Расскажите, что хотите изменить.</p>
           <button className="button button-dark" type="button" onClick={onContact}>Оставить заявку <Arrow /></button>
         </div>
         <img src={images.offer} alt="Деталь современного офисного интерьера" loading="lazy" />
@@ -237,7 +246,7 @@ function Cases({ onContact }) {
         <SectionHeading
           number="03"
           title={<>Проекты и опыт</>}
-          text="Здесь появятся реальные проекты EVOL: задача, решение и результат. Названия и материалы добавим после согласования."
+          text="Реальные задачи. Продуманные решения. Честный результат."
           action={() => moveTo(0)}
           actionLabel="Все кейсы"
         />
@@ -262,7 +271,7 @@ function Cases({ onContact }) {
           <button className="case-nav case-nav-next" type="button" aria-label="Следующий кейс" onClick={() => moveTo(active + 1)}><Arrow /></button>
         </div>
         <div className="case-progress" aria-live="polite"><span>0{active + 1}</span><i><b style={{ width: ((active + 1) / count * 100) + '%' }} /></i><span>0{count}</span></div>
-        <p className="case-disclaimer">Пока это макеты будущих историй. Здесь будут название компании, задача, вклад EVOL и подтверждённый результат — без вымышленных цифр и обещаний.</p>
+        <p className="case-disclaimer">Сейчас здесь заглушки. Реальные проекты добавим после согласования.</p>
       </div>
     </section>
   );
@@ -272,7 +281,7 @@ function ProcessAndReview() {
   return (
     <section className="process-review">
       <div className="process-panel">
-        <div className="process-heading"><span className="section-number">04</span><div><h2>Как мы работаем</h2><p>Прозрачный процесс — от первого созвона до результата.</p></div></div>
+        <div className="process-heading"><span className="section-number">04</span><div><h2>Понятно. По шагам.</h2><p>От первой идеи до запуска.</p></div></div>
         <div className="process-steps">
           {processSteps.map((step) => (
             <article className="process-step" key={step.number}>
@@ -289,7 +298,7 @@ function ProcessAndReview() {
         <div className="review-card">
           <span className="review-label">МНЕНИЕ КЛИЕНТА</span>
           <div className="review-quote-mark">“</div>
-          <p>Здесь появится отзыв клиента — только с его разрешения и в согласованной формулировке.</p>
+          <p>Здесь появится настоящий отзыв клиента.</p>
           <div className="review-author"><span className="review-avatar">E</span><span><strong>EVOL</strong><small>Место для имени и компании</small></span></div>
           <div className="review-stars" aria-label="Место для оценки клиента">МЕСТО ДЛЯ РЕАЛЬНОГО ОТЗЫВА</div>
         </div>
@@ -305,7 +314,7 @@ function CTA({ onContact }) {
       <img src={images.cta} alt="" aria-hidden="true" loading="lazy" />
       <div className="final-cta-overlay" />
       <div className="container final-cta-inner">
-        <div><span className="eyebrow">EVOL — ПОМОГАЕМ БИЗНЕСУ РАСТИ</span><h2>У вашего бизнеса есть<br />следующая точка роста</h2></div>
+        <div><span className="eyebrow">EVOL — ПОМОГАЕМ БИЗНЕСУ РАСТИ</span><h2>Пора расти.<br /><em>Давайте начнём.</em></h2></div>
         <button className="button button-light" type="button" onClick={onContact}>Оставить заявку <Arrow /></button>
         <div className="final-cta-note">Развиваться.<br /><em>Действовать. Расти.</em><span>↙</span></div>
       </div>
