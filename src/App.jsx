@@ -238,7 +238,7 @@ function Cases() {
   return (
     <section className="cases-section" id="cases">
       <div className="container">
-        <SectionHeading number="03" title="Наши кейсы" description="Реальные проекты, которые приносят результат." href="#contact" linkLabel="Все кейсы" />
+        <SectionHeading number="03" title="Наши кейсы" description="Примеры решений для разных сфер бизнеса." href="#contact" linkLabel="Все кейсы" />
         <div className="cases-wrap">
           <button className="cases-arrow cases-arrow-left" type="button" aria-label="Предыдущий кейс" onClick={() => move(-1)}><Arrow left /></button>
           <div className="cases-grid" ref={trackRef} onScroll={updateActive}>
