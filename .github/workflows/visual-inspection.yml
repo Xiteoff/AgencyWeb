@@ -1,0 +1,159 @@
+name: Visual browser checks
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: visual-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install project dependencies
+        run: npm install
+
+      - name: Install browser capture tools
+        run: |
+          npm install --no-save --no-package-lock playwright sharp
+          npx playwright install --with-deps chromium
+
+      - name: Build website
+        run: npm run build
+
+      - name: Start preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/agencyweb-preview.log 2>&1 &
+          echo $! > /tmp/agencyweb-preview.pid
+          for i in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then
+              echo "Preview server is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/agencyweb-preview.log
+          exit 1
+
+      - name: Capture desktop, tablet and mobile
+        run: |
+          mkdir -p /tmp/agencyweb-visual
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          import { chromium } from 'playwright';
+          import sharp from 'sharp';
+
+          const browser = await chromium.launch({ headless: true });
+          const targets = [
+            { name: 'desktop', width: 1440, height: 1000 },
+            { name: 'tablet', width: 820, height: 1180 },
+            { name: 'mobile', width: 390, height: 844 }
+          ];
+
+          for (const target of targets) {
+            const context = await browser.newContext({
+              viewport: { width: target.width, height: target.height },
+              deviceScaleFactor: 1,
+              reducedMotion: 'reduce'
+            });
+            const page = await context.newPage();
+            const pageErrors = [];
+            const failedRequests = [];
+
+            page.on('pageerror', error => pageErrors.push(error.message));
+            page.on('requestfailed', request => {
+              failedRequests.push({
+                url: request.url(),
+                error: request.failure()?.errorText ?? 'request failed'
+              });
+            });
+
+            const response = await page.goto('http://127.0.0.1:4173/', {
+              waitUntil: 'networkidle',
+              timeout: 60000
+            });
+            await page.evaluate(async () => {
+              document.querySelectorAll('img[loading="lazy"]').forEach(img => {
+                img.loading = 'eager';
+              });
+              await document.fonts.ready;
+              const images = Array.from(document.images);
+              await Promise.all(images.map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                  img.addEventListener('load', resolve, { once: true });
+                  img.addEventListener('error', resolve, { once: true });
+                  setTimeout(resolve, 12000);
+                });
+              }));
+            });
+            await page.waitForTimeout(1200);
+
+            const screenshot = await page.screenshot({
+              fullPage: true,
+              type: 'png',
+              animations: 'disabled'
+            });
+            const optimized = await sharp(screenshot)
+              .resize({ width: 900, withoutEnlargement: true })
+              .webp({ quality: 42, effort: 5 })
+              .toBuffer();
+
+            await fs.writeFile(
+              `/tmp/agencyweb-visual/${target.name}.webp.b64`,
+              optimized.toString('base64')
+            );
+            await fs.writeFile(
+              `/tmp/agencyweb-visual/${target.name}.json`,
+              JSON.stringify({
+                viewport: target,
+                httpStatus: response?.status() ?? null,
+                pageTitle: await page.title(),
+                pageHeight: await page.evaluate(() => document.documentElement.scrollHeight),
+                horizontalOverflow: await page.evaluate(
+                  () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+                ),
+                pageErrors,
+                failedRequests
+              }, null, 2)
+            );
+            console.log(`Captured ${target.name}: ${target.width}x${target.height}`);
+            await context.close();
+          }
+
+          await browser.close();
+          NODE
+
+      - name: Publish screenshots to visual-snapshots branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin visual-snapshots
+          git checkout -B visual-snapshots FETCH_HEAD
+          mkdir -p latest
+          cp /tmp/agencyweb-visual/* latest/
+          printf '%s\n' "$GITHUB_SHA" > latest/source-commit.txt
+          printf '%s\n' "$GITHUB_RUN_ID" > latest/workflow-run-id.txt
+          git add latest
+          git commit -m "Update visual snapshots for ${GITHUB_SHA}" || echo "No visual changes to commit"
+          git push origin visual-snapshots
