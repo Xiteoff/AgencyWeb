@@ -147,7 +147,7 @@ function Services({ onContact }) {
           number="01"
           title={<>Что мы делаем</>}
           text="Комплексная упаковка бизнеса — всё, что нужно для привлечения клиентов и автоматизации процессов."
-          action={onContact}
+          action={() => document.querySelector(".services-grid")?.scrollIntoView({ behavior: "smooth", block: "center" })}
         />
         <div className="services-grid">
           {services.map((service, index) => (
@@ -237,7 +237,7 @@ function Cases({ onContact }) {
         <SectionHeading
           number="03"
           title={<>Наши кейсы</>}
-          text="Реальные проекты, которые приносят результат."
+          text="Подборка демонстрационных решений для разных сфер бизнеса. Реальные проекты добавим с согласия клиентов."
           action={() => moveTo(0)}
           actionLabel="Все кейсы"
         />
