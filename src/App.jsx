@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { site, services, demoCases, processSteps, faqs } from './data/site.js';
 
 const images = {
-  hero: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2000&q=90',
-  why: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1500&q=90',
+  hero: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1800&q=90',
+  why: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1500&q=90',
   salon: 'https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=900&q=88',
   coffee: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=88',
   fitness: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=88',
@@ -115,11 +115,18 @@ function Hero({ onContact }) {
         <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
         <div className="hero-photo-overlay" />
         <div className="hero-tech-grid" aria-hidden="true" />
-        <div className="hero-topography" aria-hidden="true" />
+        <div className="hero-circuit-lines" aria-hidden="true">
+          <span className="circuit-trace circuit-trace-one" />
+          <span className="circuit-trace circuit-trace-two" />
+          <span className="circuit-trace circuit-trace-three" />
+        </div>
         <div className="growth-visual" aria-hidden="true">
           <div className="sun-aura" />
           <div className="sun-rays sun-rays-wide" />
           <div className="sun-rays sun-rays-fine" />
+          <div className="tech-hud-ticks" />
+          <div className="tech-hud-crosshair tech-hud-crosshair-one" />
+          <div className="tech-hud-crosshair tech-hud-crosshair-two" />
           <div className="growth-orbit growth-orbit-outer">
             <span className="growth-node growth-node-one" />
             <span className="growth-node growth-node-two" />
