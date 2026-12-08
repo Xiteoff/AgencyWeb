@@ -2,7 +2,7 @@ name: Visual browser checks
 
 on:
   push:
-    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*']
+    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*', 'evol-theme-*']
   workflow_dispatch:
 
 permissions:
@@ -61,15 +61,19 @@ jobs:
 
           const browser = await chromium.launch({ headless: true });
           const targets = [
-            { name: 'desktop', width: 1440, height: 1000 },
-            { name: 'tablet', width: 820, height: 1180 },
-            { name: 'mobile', width: 390, height: 844 }
+            { name: 'desktop-light', width: 1440, height: 1000, colorScheme: 'light' },
+            { name: 'tablet-light', width: 820, height: 1180, colorScheme: 'light' },
+            { name: 'mobile-light', width: 390, height: 844, colorScheme: 'light' },
+            { name: 'desktop-dark', width: 1440, height: 1000, colorScheme: 'dark' },
+            { name: 'tablet-dark', width: 820, height: 1180, colorScheme: 'dark' },
+            { name: 'mobile-dark', width: 390, height: 844, colorScheme: 'dark' }
           ];
 
           for (const target of targets) {
             const context = await browser.newContext({
               viewport: { width: target.width, height: target.height },
               deviceScaleFactor: 1,
+              colorScheme: target.colorScheme,
               reducedMotion: 'reduce'
             });
             const page = await context.newPage();
@@ -135,6 +139,7 @@ jobs:
               `/tmp/agencyweb-visual/${target.name}.json`,
               JSON.stringify({
                 viewport: target,
+                resolvedTheme: await page.locator('html').getAttribute('data-theme'),
                 httpStatus: response?.status() ?? null,
                 pageTitle: await page.title(),
                 pageHeight: await page.evaluate(() => document.documentElement.scrollHeight),
