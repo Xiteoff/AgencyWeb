@@ -60,7 +60,7 @@ function Logo({ footer = false }) {
   );
 }
 
-function Header({ onContact, onFaq }) {
+function Header({ onContact, onFaq, themePreference, onThemeChange }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -80,6 +80,14 @@ function Header({ onContact, onFaq }) {
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
           {navigation.map((item) => <a key={item.href} href={item.href} onClick={(event) => { setMenuOpen(false); if (item.label === 'FAQ') { event.preventDefault(); onFaq(); } }}>{item.label}</a>)}
+          <label className="theme-picker" aria-label="Цветовая тема">
+            <span aria-hidden="true">◐</span>
+            <select value={themePreference} onChange={(event) => onThemeChange(event.target.value)} aria-label="Выбрать цветовую тему">
+              <option value="system">Система</option>
+              <option value="light">Светлая</option>
+              <option value="dark">Тёмная</option>
+            </select>
+          </label>
           <button className="button button-dark nav-cta" type="button" onClick={() => { setMenuOpen(false); onContact(); }}>Оставить заявку <Arrow diagonal /></button>
         </nav>
       </div>
@@ -107,7 +115,9 @@ function Hero({ onContact }) {
         <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
         <div className="hero-photo-overlay" />
         <div className="growth-visual" aria-hidden="true">
-          <div className="growth-visual-glow" />
+          <div className="sun-aura" />
+          <div className="sun-rays sun-rays-wide" />
+          <div className="sun-rays sun-rays-fine" />
           <div className="growth-orbit growth-orbit-outer">
             <span className="growth-node growth-node-one" />
             <span className="growth-node growth-node-two" />
@@ -117,8 +127,8 @@ function Hero({ onContact }) {
             <span className="growth-node growth-node-four" />
             <span className="growth-node growth-node-five" />
           </div>
-          <div className="growth-core">
-            <span className="growth-core-arrow">↗</span>
+          <div className="sun-core">
+            <span className="sun-core-symbol">↗</span>
             <strong>EVOL</strong>
             <small>GROWTH IN MOTION</small>
           </div>
@@ -130,9 +140,9 @@ function Hero({ onContact }) {
 
       <div className="container hero-container">
         <div className="hero-copy">
-          <div className="breadcrumb">СТРАТЕГИЯ <i /> DIGITAL <i /> РОСТ</div>
-          <h1>Двигаем бизнес<br /><em>вперёд.</em></h1>
-          <p>Сайты, автоматизация и digital-решения, которые освобождают время и помогают расти.</p>
+          <div className="breadcrumb">СТРАТЕГИЯ <i /> СИСТЕМЫ <i /> РОСТ</div>
+          <h1>Превращаем идеи<br />в <em>рост бизнеса.</em></h1>
+          <p>Создаём цифровые решения, которые упрощают работу и открывают новые возможности.</p>
           <div className="hero-actions">
             <button className="button button-dark" type="button" onClick={onContact}>Обсудить задачу <Arrow /></button>
             <a className="button button-outline" href="#services">Наши решения</a>
@@ -433,6 +443,33 @@ function FAQDialog({ open, onClose }) {
 export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(false);
+  const [themePreference, setThemePreference] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('evol-theme');
+      return ['system', 'light', 'dark'].includes(saved) ? saved : 'system';
+    } catch {
+      return 'system';
+    }
+  });
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const resolved = themePreference === 'system' ? (media.matches ? 'dark' : 'light') : themePreference;
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themePreference = themePreference;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#17141d' : '#eee7dc');
+    };
+    const onSystemChange = () => { if (themePreference === 'system') applyTheme(); };
+    applyTheme();
+    media.addEventListener?.('change', onSystemChange);
+    return () => media.removeEventListener?.('change', onSystemChange);
+  }, [themePreference]);
+
+  const changeTheme = (nextTheme) => {
+    setThemePreference(nextTheme);
+    try { window.localStorage.setItem('evol-theme', nextTheme); } catch { /* storage may be unavailable */ }
+  };
   const openContact = () => setContactOpen(true);
   const closeContact = () => setContactOpen(false);
   const openFaq = () => setFaqOpen(true);
@@ -463,7 +500,7 @@ export default function App() {
 
   return (
     <>
-      <Header onContact={openContact} onFaq={openFaq} />
+      <Header onContact={openContact} onFaq={openFaq} themePreference={themePreference} onThemeChange={changeTheme} />
       <main>
         <Hero onContact={openContact} />
         <Services onContact={openContact} />
