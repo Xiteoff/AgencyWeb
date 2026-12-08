@@ -452,3 +452,24 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     opacity: 1 !important; transform: none !important;
   }
 }
+
+/* Compact in-reference FAQ is presented as an accessible overlay, not an extra page section. */
+.footer-nav button {
+  padding: 0;
+  border: 0;
+  color: #5f5d56;
+  background: transparent;
+  font-size: 7px;
+  cursor: pointer;
+}
+.footer-nav button:hover { color: #9b835d; }
+.faq-dialog-list { margin-top: 15px; border-top: 1px solid #e4dfd5; }
+.faq-dialog-list details { border-bottom: 1px solid #e4dfd5; }
+.faq-dialog-list summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; list-style: none; color: #31322d; font-size: 10px; font-weight: 600; cursor: pointer; }
+.faq-dialog-list summary::-webkit-details-marker { display: none; }
+.faq-dialog-list summary b { display: grid; width: 23px; height: 23px; flex: 0 0 auto; place-items: center; border: 1px solid #e1dbcf; border-radius: 50%; color: #8d7958; font-size: 15px; font-weight: 400; transition: transform .2s ease; }
+.faq-dialog-list details[open] summary b { transform: rotate(45deg); }
+.faq-dialog-list details > p { margin: 0 32px 13px 0; color: #817d73; font-size: 9px; line-height: 1.65; }
+@media (max-width: 760px) {
+  .footer-nav button { font-size: 6px; }
+}
