@@ -151,12 +151,12 @@ function Services({ onContact }) {
         />
         <div className="services-grid">
           {services.map((service, index) => (
-            <button className="service-card" type="button" key={service.number} onClick={onContact}>
+            <a className="service-card" href="#contact" key={service.number} onClick={(event) => { event.preventDefault(); onContact(); }}>
               <span className="service-icon"><ServiceIcon type={serviceIcons[index]} /></span>
               <h3>{service.title}</h3>
               <ul>{service.tags.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}</ul>
               <span className="service-arrow"><Arrow /></span>
-            </button>
+            </a>
           ))}
         </div>
       </div>
