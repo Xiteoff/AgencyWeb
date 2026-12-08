@@ -558,3 +558,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .laptop-mockup,
   .phone-mockup { display: none; }
 }
+
+@media (max-width: 760px) {
+  /* On narrow layouts, keep the real workspace photo but remove the decorative mockups
+     so the headline and actions never compete with them for space. */
+  .laptop-mockup,
+  .phone-mockup { display: none; }
+}
