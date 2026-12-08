@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { site, services, demoCases, processSteps, faqs } from './data/site.js';
 
 const images = {
-  hero: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1800&q=90',
-  why: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1500&q=90',
+  hero: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2000&q=90',
+  why: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1500&q=90',
   salon: 'https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=900&q=88',
   coffee: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=88',
   fitness: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=88',
@@ -114,6 +114,8 @@ function Hero({ onContact }) {
       <div className="hero-photo">
         <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
         <div className="hero-photo-overlay" />
+        <div className="hero-tech-grid" aria-hidden="true" />
+        <div className="hero-topography" aria-hidden="true" />
         <div className="growth-visual" aria-hidden="true">
           <div className="sun-aura" />
           <div className="sun-rays sun-rays-wide" />
@@ -140,9 +142,9 @@ function Hero({ onContact }) {
 
       <div className="container hero-container">
         <div className="hero-copy">
-          <div className="breadcrumb">СТРАТЕГИЯ <i /> СИСТЕМЫ <i /> РОСТ</div>
-          <h1>Превращаем идеи<br />в <em>рост бизнеса.</em></h1>
-          <p>Создаём цифровые решения, которые упрощают работу и открывают новые возможности.</p>
+          <div className="breadcrumb">СТРАТЕГИЯ <i /> ТЕХНОЛОГИИ <i /> РОСТ</div>
+          <h1>Двигаем бизнес<br /><em>вперёд.</em></h1>
+          <p>Стратегия. Технологии. Рост.</p>
           <div className="hero-actions">
             <button className="button button-dark" type="button" onClick={onContact}>Обсудить задачу <Arrow /></button>
             <a className="button button-outline" href="#services">Наши решения</a>
