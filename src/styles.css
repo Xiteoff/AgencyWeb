@@ -1396,3 +1396,22 @@ body { color: #211d25; font-size: 16px; }
     animation: none !important;
   }
 }
+
+
+/* Final responsive refinements after visual review */
+@media (max-width: 1050px) and (min-width: 761px) {
+  .brand { min-width: 190px; gap: 12px; }
+  .main-nav { gap: 12px; }
+  .main-nav > a:not(.button) { white-space: nowrap; font-size: 11px; }
+  .nav-cta { padding-inline: 13px; font-size: 10px; white-space: nowrap; }
+}
+
+@media (max-width: 760px) {
+  .growth-visual { bottom: -72px; right: -25px; opacity: .38; }
+  .growth-label { display: none; }
+}
+
+@media (max-width: 480px) {
+  .service-summary { font-size: 12px; }
+  .hero-stats strong, .hero-stats small { font-size: 10px; }
+}
