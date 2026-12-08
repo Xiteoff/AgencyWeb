@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { site, services, demoCases, processSteps } from './data/site.js';
+import { site, services, demoCases, processSteps, faqs } from './data/site.js';
 
 const images = {
   hero: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1800&q=90',
@@ -52,7 +52,7 @@ function Logo({ footer = false }) {
   );
 }
 
-function Header({ onContact }) {
+function Header({ onContact, onFaq }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -71,7 +71,7 @@ function Header({ onContact }) {
           <span /><span />
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
-          {navigation.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
+          {navigation.map((item) => <a key={item.href} href={item.href} onClick={(event) => { setMenuOpen(false); if (item.label === 'FAQ') { event.preventDefault(); onFaq(); } }}>{item.label}</a>)}
           <button className="button button-dark nav-cta" type="button" onClick={() => { setMenuOpen(false); onContact(); }}>Оставить заявку <Arrow diagonal /></button>
         </nav>
       </div>
@@ -138,7 +138,7 @@ function Hero({ onContact }) {
   );
 }
 
-function Services() {
+function Services({ onContact }) {
   const serviceIcons = ['website', 'bot', 'ai', 'visual', 'text'];
   return (
     <section className="section services-section" id="services">
@@ -147,11 +147,11 @@ function Services() {
           number="01"
           title={<>Что мы делаем</>}
           text="Комплексная упаковка бизнеса — всё, что нужно для привлечения клиентов и автоматизации процессов."
-          action={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
+          action={onContact}
         />
         <div className="services-grid">
           {services.map((service, index) => (
-            <button className="service-card" type="button" key={service.number} onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}>
+            <button className="service-card" type="button" key={service.number} onClick={onContact}>
               <span className="service-icon"><ServiceIcon type={serviceIcons[index]} /></span>
               <h3>{service.title}</h3>
               <ul>{service.tags.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}</ul>
@@ -201,7 +201,7 @@ function WhySection({ onContact }) {
   );
 }
 
-function Cases() {
+function Cases({ onContact }) {
   const [active, setActive] = useState(0);
   const trackRef = useRef(null);
   const caseImages = [images.salon, images.coffee, images.fitness, images.school];
@@ -238,7 +238,7 @@ function Cases() {
           number="03"
           title={<>Наши кейсы</>}
           text="Реальные проекты, которые приносят результат."
-          action={() => moveTo(active + 1)}
+          action={() => moveTo(0)}
           actionLabel="Все кейсы"
         />
         <div className="cases-track-wrap">
@@ -254,7 +254,7 @@ function Cases() {
                   <span className="case-category">{item.category}</span>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
-                  <button className="case-link" type="button" onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}>Подробнее <Arrow diagonal /></button>
+                  <button className="case-link" type="button" onClick={onContact}>Подробнее <Arrow diagonal /></button>
                 </div>
               </article>
             ))}
@@ -313,13 +313,13 @@ function CTA({ onContact }) {
   );
 }
 
-function Footer() {
+function Footer({ onFaq }) {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="faq">
       <div className="container footer-inner">
         <Logo footer />
         <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="#services">Услуги</a><a href="#cases">Кейсы</a><a href="#about">О нас</a><a href="#reviews">Отзывы</a><a href="#faq">FAQ</a>
+          <a href="#services">Услуги</a><a href="#cases">Кейсы</a><a href="#about">О нас</a><a href="#reviews">Отзывы</a><button type="button" onClick={onFaq}>FAQ</button>
         </nav>
         <div className="footer-socials">
           {site.telegramUrl && <a href={site.telegramUrl} target="_blank" rel="noreferrer" aria-label="Telegram">TG</a>}
@@ -399,10 +399,35 @@ function ContactDialog({ open, onClose }) {
   );
 }
 
+function FAQDialog({ open, onClose }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="contact-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="contact-dialog faq-dialog" role="dialog" aria-modal="true" aria-labelledby="faq-dialog-title">
+        <button className="dialog-close" type="button" aria-label="Закрыть вопросы" onClick={onClose}>×</button>
+        <span className="eyebrow">FLOWTECH / FAQ</span>
+        <h2 id="faq-dialog-title">Частые<br /><em>вопросы</em></h2>
+        <div className="faq-dialog-list">
+          {faqs.map((item, index) => <details key={item.question} open={index === 0}><summary>{item.question}<b>+</b></summary><p>{item.answer}</p></details>)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
+  const [faqOpen, setFaqOpen] = useState(false);
   const openContact = () => setContactOpen(true);
   const closeContact = () => setContactOpen(false);
+  const openFaq = () => setFaqOpen(true);
+  const closeFaq = () => setFaqOpen(false);
 
   useEffect(() => {
     const revealItems = document.querySelectorAll('.section-heading, .service-card, .why-panel-heading, .why-benefit, .offer-panel, .case-card, .process-step, .review-card');
@@ -429,17 +454,18 @@ export default function App() {
 
   return (
     <>
-      <Header onContact={openContact} />
+      <Header onContact={openContact} onFaq={openFaq} />
       <main>
         <Hero onContact={openContact} />
-        <Services />
+        <Services onContact={openContact} />
         <WhySection onContact={openContact} />
-        <Cases />
+        <Cases onContact={openContact} />
         <ProcessAndReview />
         <CTA onContact={openContact} />
       </main>
-      <Footer />
+      <Footer onFaq={openFaq} />
       <ContactDialog open={contactOpen} onClose={closeContact} />
+      <FAQDialog open={faqOpen} onClose={closeFaq} />
     </>
   );
 }
