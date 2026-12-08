@@ -2,7 +2,7 @@ name: Visual browser checks
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, 'visual-polish-*']
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout develop
         uses: actions/checkout@v4
         with:
-          ref: develop
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -89,17 +89,29 @@ jobs:
               timeout: 60000
             });
             await page.evaluate(async () => {
-              document.querySelectorAll('img[loading="lazy"]').forEach(img => {
+              const images = Array.from(document.images);
+              images.forEach(img => {
                 img.loading = 'eager';
+                img.fetchPriority = 'high';
               });
               await document.fonts.ready;
-              const images = Array.from(document.images);
+
+              // Visit the whole page in small steps so Chromium triggers every lazy image.
+              const totalHeight = document.documentElement.scrollHeight;
+              const step = Math.max(300, Math.floor(window.innerHeight * 0.7));
+              for (let y = 0; y < totalHeight; y += step) {
+                window.scrollTo(0, y);
+                await new Promise(resolve => setTimeout(resolve, 180));
+              }
+              window.scrollTo(0, 0);
+
               await Promise.all(images.map(img => {
-                if (img.complete) return Promise.resolve();
+                if (img.complete && img.naturalWidth > 0) return Promise.resolve();
                 return new Promise(resolve => {
-                  img.addEventListener('load', resolve, { once: true });
-                  img.addEventListener('error', resolve, { once: true });
-                  setTimeout(resolve, 12000);
+                  const finish = () => resolve();
+                  img.addEventListener('load', finish, { once: true });
+                  img.addEventListener('error', finish, { once: true });
+                  setTimeout(finish, 15000);
                 });
               }));
             });
@@ -129,6 +141,11 @@ jobs:
                 horizontalOverflow: await page.evaluate(
                   () => document.documentElement.scrollWidth > document.documentElement.clientWidth
                 ),
+                images: await page.locator('img').evaluateAll(nodes => nodes.map(img => ({
+                  src: img.currentSrc || img.src,
+                  loaded: img.complete && img.naturalWidth > 0,
+                  naturalWidth: img.naturalWidth
+                }))),
                 pageErrors,
                 failedRequests
               }, null, 2)

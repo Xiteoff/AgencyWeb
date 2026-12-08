@@ -473,3 +473,95 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 760px) {
   .footer-nav button { font-size: 6px; }
 }
+
+/* Visual polish pass: improve type scale and give the mobile hero its contrast back. */
+@media (min-width: 761px) {
+  .main-nav > a:not(.button) { font-size: 10px; }
+  .nav-cta { font-size: 9px; }
+  .breadcrumb { font-size: 8px; }
+  .hero-copy > p { max-width: 485px; font-size: 12px; }
+  .hero-stats small { font-size: 8px; }
+  .section-number { font-size: 8px; }
+  .section-heading-copy > p { max-width: 560px; font-size: 10px; }
+  .section-action { font-size: 9px; }
+  .service-card h3 { font-size: 11px; }
+  .service-card li { font-size: 8px; }
+  .case-category { font-size: 8px; }
+  .case-content h3 { font-size: 15px; }
+  .case-content p { font-size: 9px; }
+  .case-link { font-size: 8px; }
+  .process-heading p { font-size: 9px; }
+  .process-step h3 { font-size: 9px; }
+  .process-step p { max-width: 125px; font-size: 8px; }
+  .footer-nav a, .footer-nav button { font-size: 8px; }
+  .footer-copy { font-size: 8px; }
+}
+
+@media (max-width: 760px) {
+  .hero-photo { height: 390px; opacity: 1; }
+  .hero-photo > img { object-position: 58% 50%; }
+  .hero-photo-overlay {
+    background:
+      linear-gradient(90deg, rgba(245,242,236,.98) 0%, rgba(245,242,236,.91) 38%, rgba(245,242,236,.58) 65%, rgba(245,242,236,.16) 100%),
+      linear-gradient(0deg, var(--paper) 0%, rgba(245,242,236,.82) 16%, transparent 62%);
+  }
+  .hero-copy > p { max-width: 470px; font-size: 11px; line-height: 1.58; }
+  .breadcrumb { font-size: 7px; }
+  .laptop-mockup { opacity: .58; }
+  .phone-mockup { opacity: .72; }
+  .hero-stats small { font-size: 8px; }
+  .section-heading-copy > p { font-size: 9px; line-height: 1.5; }
+  .section-action { font-size: 8px; }
+  .service-card h3 { font-size: 10px; }
+  .service-card li { font-size: 8px; }
+  .case-category { font-size: 8px; }
+  .case-content h3 { font-size: 14px; }
+  .case-content p { font-size: 9px; line-height: 1.5; }
+  .case-link { font-size: 8px; }
+  .process-heading p { font-size: 8px; }
+  .process-step h3 { font-size: 8px; }
+  .process-step p { font-size: 7px; line-height: 1.45; }
+  .footer-nav a, .footer-nav button { font-size: 8px; }
+  .footer-copy { font-size: 7px; }
+}
+
+@media (max-width: 480px) {
+  .hero-photo { height: 370px; }
+  .hero h1 { font-size: clamp(40px, 11vw, 44px); }
+  .hero-copy > p { max-width: 345px; font-size: 10px; }
+  .hero-stats small { font-size: 7px; }
+  .service-card h3 { font-size: 9px; }
+  .service-card li { font-size: 7px; }
+  .process-step h3 { font-size: 7px; }
+  .process-step p { font-size: 6px; }
+  .footer-nav a, .footer-nav button { font-size: 7px; }
+}
+
+/* Hero composition refinement based on Chromium screenshots. */
+@media (min-width: 481px) and (max-width: 1050px) {
+  .hero { min-height: 390px; }
+  .hero-photo { width: 50%; }
+  .hero-copy { width: 50%; }
+  .hero h1 { font-size: clamp(36px, 4vw, 42px); }
+  .hero-copy > p { max-width: 365px; font-size: 11px; }
+  .laptop-mockup { left: 8%; width: 64%; }
+}
+
+@media (max-width: 480px) {
+  .hero-photo { height: 370px; }
+  .hero-photo-overlay {
+    background:
+      linear-gradient(90deg, rgba(245,242,236,.99) 0%, rgba(245,242,236,.94) 42%, rgba(245,242,236,.66) 74%, rgba(245,242,236,.2) 100%),
+      linear-gradient(0deg, var(--paper) 0%, rgba(245,242,236,.78) 22%, transparent 66%);
+  }
+  .hero h1 { font-size: clamp(36px, 10.2vw, 40px); }
+  .laptop-mockup,
+  .phone-mockup { display: none; }
+}
+
+@media (max-width: 760px) {
+  /* On narrow layouts, keep the real workspace photo but remove the decorative mockups
+     so the headline and actions never compete with them for space. */
+  .laptop-mockup,
+  .phone-mockup { display: none; }
+}
