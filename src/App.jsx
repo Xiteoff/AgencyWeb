@@ -114,19 +114,10 @@ function Hero({ onContact }) {
       <div className="hero-photo">
         <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
         <div className="hero-photo-overlay" />
-        <div className="hero-tech-grid" aria-hidden="true" />
-        <div className="hero-circuit-lines" aria-hidden="true">
-          <span className="circuit-trace circuit-trace-one" />
-          <span className="circuit-trace circuit-trace-two" />
-          <span className="circuit-trace circuit-trace-three" />
-        </div>
         <div className="growth-visual" aria-hidden="true">
           <div className="sun-aura" />
           <div className="sun-rays sun-rays-wide" />
           <div className="sun-rays sun-rays-fine" />
-          <div className="tech-hud-ticks" />
-          <div className="tech-hud-crosshair tech-hud-crosshair-one" />
-          <div className="tech-hud-crosshair tech-hud-crosshair-two" />
           <div className="growth-orbit growth-orbit-outer">
             <span className="growth-node growth-node-one" />
             <span className="growth-node growth-node-two" />
@@ -149,9 +140,9 @@ function Hero({ onContact }) {
 
       <div className="container hero-container">
         <div className="hero-copy">
-          <div className="breadcrumb">СТРАТЕГИЯ <i /> ТЕХНОЛОГИИ <i /> РОСТ</div>
-          <h1>Двигаем бизнес<br /><em>вперёд.</em></h1>
-          <p>Стратегия. Технологии. Рост.</p>
+          <div className="breadcrumb">СТРАТЕГИЯ <i /> СИСТЕМЫ <i /> РОСТ</div>
+          <h1>Превращаем идеи<br />в <em>рост бизнеса.</em></h1>
+          <p>Создаём цифровые решения, которые упрощают работу и открывают новые возможности.</p>
           <div className="hero-actions">
             <button className="button button-dark" type="button" onClick={onContact}>Обсудить задачу <Arrow /></button>
             <a className="button button-outline" href="#services">Наши решения</a>
