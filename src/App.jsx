@@ -45,9 +45,9 @@ function ServiceIcon({ type }) {
 
 function Logo({ footer = false }) {
   return (
-    <a className={footer ? 'brand brand-footer' : 'brand'} href="#top" aria-label="FlowTech — на главную">
-      <span className="brand-word">FlowTech<span>.</span></span>
-      <span className="brand-tagline">Цифровая упаковка<br />вашего бизнеса</span>
+    <a className={footer ? 'brand brand-footer' : 'brand'} href="#top" aria-label="EVOL — на главную">
+      <span className="brand-word">{site.brandName}<span>↗</span></span>
+      <span className="brand-tagline">Помогаем бизнесу<br />развиваться и расти</span>
     </a>
   );
 }
@@ -100,15 +100,15 @@ function Hero({ onContact }) {
         <div className="hero-photo-overlay" />
         <div className="laptop-mockup" aria-hidden="true">
           <div className="laptop-screen">
-            <div className="laptop-top"><span className="screen-brand-dot" /> FLOWTECH <span className="screen-top-right">DIGITAL WORKSPACE</span></div>
-            <div className="laptop-message">Больше клиентов.<br />Больше продаж.<br /><em>Без лишней рутины.</em></div>
+            <div className="laptop-top"><span className="screen-brand-dot" /> EVOL <span className="screen-top-right">GROW WITH PURPOSE</span></div>
+            <div className="laptop-message">Ясная стратегия.<br />Сильные решения.<br /><em>Устойчивый рост.</em></div>
             <div className="laptop-link">Посмотреть решение <b>↗</b></div>
           </div>
           <div className="laptop-base" />
         </div>
         <div className="phone-mockup" aria-hidden="true">
           <div className="phone-notch" />
-          <div className="phone-header"><span>F</span><b>FlowTech</b><i /></div>
+          <div className="phone-header"><span>E</span><b>EVOL</b><i /></div>
           <div className="phone-chat">Здравствуйте!<br />Чем можем помочь?</div>
           <div className="phone-choice">Выбрать услугу <b>↗</b></div>
           <div className="phone-choice">Оставить заявку <b>↗</b></div>
@@ -119,18 +119,18 @@ function Hero({ onContact }) {
 
       <div className="container hero-container">
         <div className="hero-copy">
-          <div className="breadcrumb">САЙТЫ <i /> ЧАТ-БОТЫ <i /> АВТОМАТИЗАЦИЯ <i /> AI</div>
-          <h1>Упаковываем<br />ваш бизнес<br /><em>в цифровые решения</em></h1>
-          <p>Создаём современные сайты, чат-боты и автоматизируем бизнес-процессы с помощью нейросетей и цифровых инструментов. Под ключ — от идеи до готовой системы.</p>
+          <div className="breadcrumb">EVOL <i /> СТРАТЕГИЯ <i /> DIGITAL <i /> РОСТ БИЗНЕСА</div>
+          <h1>Помогаем бизнесу<br /><em>развиваться и расти</em></h1>
+          <p>Объединяем стратегию, дизайн и digital-инструменты: создаём сайты, автоматизируем процессы и помогаем выстраивать удобный путь клиента — от первого контакта до результата.</p>
           <div className="hero-actions">
             <button className="button button-dark" type="button" onClick={onContact}>Обсудить проект <Arrow /></button>
             <a className="button button-outline" href="#services">Посмотреть услуги</a>
           </div>
           <div className="hero-stats">
-            <div><strong>5</strong><small>направлений<br />для вашего бизнеса</small></div>
-            <div><strong>1</strong><small>команда на всём<br />пути проекта</small></div>
+            <div><strong>Стратегия</strong><small>сначала понимаем<br />задачу бизнеса</small></div>
+            <div><strong>Система</strong><small>связываем решения<br />в единый путь</small></div>
             <div><strong>Под ключ</strong><small>от идеи до<br />запуска</small></div>
-            <div><strong>Поэтапно</strong><small>понятный план<br />и сроки</small></div>
+            <div><strong>На рост</strong><small>фокус на целях<br />и развитии</small></div>
           </div>
         </div>
       </div>
@@ -145,8 +145,8 @@ function Services({ onContact }) {
       <div className="container">
         <SectionHeading
           number="01"
-          title={<>Что мы делаем</>}
-          text="Комплексная упаковка бизнеса — всё, что нужно для привлечения клиентов и автоматизации процессов."
+          title={<>Инструменты для роста</>}
+          text="Выбираем не отдельные инструменты ради инструментов, а решения под реальные задачи и этап развития бизнеса."
           action={() => document.querySelector(".services-grid")?.scrollIntoView({ behavior: "smooth", block: "center" })}
         />
         <div className="services-grid">
@@ -176,7 +176,7 @@ function WhySection({ onContact }) {
       <div className="why-panel">
         <img src={images.why} alt="Тёплое рабочее пространство с ноутбуком и чашкой кофе" loading="lazy" />
         <div className="why-panel-overlay" />
-        <div className="why-panel-heading"><span>ПОЧЕМУ ВЫБИРАЮТ НАС?</span><h2>Мы не просто<br />разрабатываем —<br /><em>мы думаем о вашем бизнесе.</em></h2></div>
+        <div className="why-panel-heading"><span>ПОДХОД EVOL</span><h2>Развитие начинается<br />с ясного понимания.<br /><em>Дальше — правильные решения.</em></h2></div>
         <div className="why-benefits">
           {benefits.map((benefit) => (
             <div className="why-benefit" key={benefit.title}>
@@ -186,13 +186,13 @@ function WhySection({ onContact }) {
             </div>
           ))}
         </div>
-        <div className="why-hand-note">Меньше хаоса.<br />Больше ясности. <span>↙</span></div>
+        <div className="why-hand-note">Думать системно.<br />Действовать точнее. <span>↙</span></div>
       </div>
       <aside className="offer-panel">
         <div className="offer-copy">
-          <span className="eyebrow">ВАШ БИЗНЕС ДОСТОИН БОЛЬШЕГО</span>
-          <h2>Ваш бизнес<br />достоин <em>большего.</em></h2>
-          <p>Оставьте заявку — подскажем, какое решение подойдёт именно вам.</p>
+          <span className="eyebrow">EVOL / ПАРТНЁР ПО РАЗВИТИЮ</span>
+          <h2>Есть задача?<br />Давайте <em>обсудим.</em></h2>
+          <p>Разберём вашу ситуацию и наметим подходящий следующий шаг.</p>
           <button className="button button-dark" type="button" onClick={onContact}>Оставить заявку <Arrow /></button>
         </div>
         <img src={images.offer} alt="Деталь современного офисного интерьера" loading="lazy" />
@@ -236,8 +236,8 @@ function Cases({ onContact }) {
       <div className="container cases-container">
         <SectionHeading
           number="03"
-          title={<>Наши кейсы</>}
-          text="Подборка демонстрационных решений для разных сфер бизнеса. Реальные проекты добавим с согласия клиентов."
+          title={<>Проекты и опыт</>}
+          text="Здесь появятся реальные проекты EVOL: задача, решение и результат. Названия и материалы добавим после согласования."
           action={() => moveTo(0)}
           actionLabel="Все кейсы"
         />
@@ -248,13 +248,13 @@ function Cases({ onContact }) {
               <article className="case-card" key={item.number}>
                 <div className="case-image">
                   <img src={caseImages[index]} alt={item.imageAlt} loading="lazy" decoding="async" />
-                  <span className="case-demo-tag">ДЕМО-КОНЦЕПТ</span>
+                  <span className="case-demo-tag">МЕСТО ДЛЯ КЕЙСА</span>
                 </div>
                 <div className="case-content">
                   <span className="case-category">{item.category}</span>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
-                  <button className="case-link" type="button" onClick={onContact}>Подробнее <Arrow diagonal /></button>
+                  <button className="case-link" type="button" onClick={onContact}>Обсудить похожую задачу <Arrow diagonal /></button>
                 </div>
               </article>
             ))}
@@ -262,7 +262,7 @@ function Cases({ onContact }) {
           <button className="case-nav case-nav-next" type="button" aria-label="Следующий кейс" onClick={() => moveTo(active + 1)}><Arrow /></button>
         </div>
         <div className="case-progress" aria-live="polite"><span>0{active + 1}</span><i><b style={{ width: ((active + 1) / count * 100) + '%' }} /></i><span>0{count}</span></div>
-        <p className="case-disclaimer">Карточки показаны как демонстрационные концепции. Перед публикацией здесь нужно разместить подтверждённые проекты и согласованные результаты.</p>
+        <p className="case-disclaimer">Пока это макеты будущих историй. Здесь будут название компании, задача, вклад EVOL и подтверждённый результат — без вымышленных цифр и обещаний.</p>
       </div>
     </section>
   );
@@ -287,11 +287,11 @@ function ProcessAndReview() {
         <img src={images.offer} alt="Светлый интерьер офиса" loading="lazy" />
         <div className="review-panel-shade" />
         <div className="review-card">
-          <span className="review-label">ОТЗЫВЫ КЛИЕНТОВ</span>
+          <span className="review-label">МНЕНИЕ КЛИЕНТА</span>
           <div className="review-quote-mark">“</div>
-          <p>Здесь будет размещён отзыв клиента о совместной работе над проектом.</p>
-          <div className="review-author"><span className="review-avatar">F</span><span><strong>FlowTech</strong><small>Место для согласованного отзыва</small></span></div>
-          <div className="review-stars" aria-label="Оценка пока не добавлена">ОТЗЫВ БУДЕТ ДОБАВЛЕН ПОСЛЕ СОГЛАСОВАНИЯ</div>
+          <p>Здесь появится отзыв клиента — только с его разрешения и в согласованной формулировке.</p>
+          <div className="review-author"><span className="review-avatar">E</span><span><strong>EVOL</strong><small>Место для имени и компании</small></span></div>
+          <div className="review-stars" aria-label="Место для оценки клиента">МЕСТО ДЛЯ РЕАЛЬНОГО ОТЗЫВА</div>
         </div>
         <span className="review-switch">01 / 01</span>
       </aside>
@@ -305,9 +305,9 @@ function CTA({ onContact }) {
       <img src={images.cta} alt="" aria-hidden="true" loading="lazy" />
       <div className="final-cta-overlay" />
       <div className="container final-cta-inner">
-        <div><span className="eyebrow">ГОТОВЫ РАЗВИВАТЬ БИЗНЕС?</span><h2>Обсудим ваш проект<br />и подберём лучшее решение</h2></div>
+        <div><span className="eyebrow">EVOL — ПОМОГАЕМ БИЗНЕСУ РАСТИ</span><h2>У вашего бизнеса есть<br />следующая точка роста</h2></div>
         <button className="button button-light" type="button" onClick={onContact}>Оставить заявку <Arrow /></button>
-        <div className="final-cta-note">Ваш успех —<br /><em>наша цель.</em><span>↙</span></div>
+        <div className="final-cta-note">Развиваться.<br /><em>Действовать. Расти.</em><span>↙</span></div>
       </div>
     </section>
   );
@@ -326,7 +326,7 @@ function Footer({ onFaq }) {
           {site.vkUrl && <a href={site.vkUrl} target="_blank" rel="noreferrer" aria-label="ВКонтакте">VK</a>}
           {site.email && <a href={'mailto:' + site.email} aria-label="Email">@</a>}
         </div>
-        <span className="footer-copy">© {new Date().getFullYear()} FlowTech. Все права защищены.</span>
+        <span className="footer-copy">© {new Date().getFullYear()} EVOL. Все права защищены.</span>
       </div>
     </footer>
   );
@@ -375,7 +375,7 @@ function ContactDialog({ open, onClose }) {
     <div className="contact-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="contact-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
         <button className="dialog-close" type="button" aria-label="Закрыть форму" onClick={onClose}>×</button>
-        <span className="eyebrow">FLOWTECH / CONTACT</span>
+        <span className="eyebrow">EVOL / CONTACT</span>
         <h2 id="dialog-title">Расскажите<br /><em>о вашей задаче</em></h2>
         <p className="dialog-intro">Оставьте контакты, и мы обсудим подходящее решение.</p>
         <form className="dialog-form" onSubmit={handleSubmit}>
@@ -411,7 +411,7 @@ function FAQDialog({ open, onClose }) {
     <div className="contact-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="contact-dialog faq-dialog" role="dialog" aria-modal="true" aria-labelledby="faq-dialog-title">
         <button className="dialog-close" type="button" aria-label="Закрыть вопросы" onClick={onClose}>×</button>
-        <span className="eyebrow">FLOWTECH / FAQ</span>
+        <span className="eyebrow">EVOL / FAQ</span>
         <h2 id="faq-dialog-title">Частые<br /><em>вопросы</em></h2>
         <div className="faq-dialog-list">
           {faqs.map((item, index) => <details key={item.question} open={index === 0}><summary>{item.question}<b>+</b></summary><p>{item.answer}</p></details>)}

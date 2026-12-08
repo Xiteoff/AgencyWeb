@@ -1,8 +1,8 @@
 // Public studio content and integration settings.
-// Replace demo concepts with approved client work before publishing.
+// Brand settings and integration points. Add verified project details before publishing.
 export const site = {
-  brandName: 'FlowTech',
-  brandDescriptor: 'Цифровая упаковка вашего бизнеса',
+  brandName: 'EVOL',
+  brandDescriptor: 'Помогаем бизнесу развиваться и расти',
   formEndpoint: '',
   privacyPolicyUrl: '',
   telegramUrl: '',
@@ -46,44 +46,44 @@ export const services = [
 export const demoCases = [
   {
     number: '01',
-    category: 'САЛОН КРАСОТЫ',
-    title: 'Сайт и бот для записи клиентов',
-    description: 'Концепция сайта и чат-бота с выбором услуги, мастера и удобного времени для записи.',
-    imageAlt: 'Светлый интерьер салона красоты',
-    visual: 'booking',
+    category: '01 / DIGITAL-ПРОЕКТ',
+    title: 'Название проекта',
+    description: 'Здесь появится описание задачи, решения EVOL и подтверждённого результата.',
+    imageAlt: 'Визуальная заглушка для будущего проекта EVOL',
+    visual: 'project',
   },
   {
     number: '02',
-    category: 'КОФЕЙНЯ',
-    title: 'Чат-бот с программой лояльности',
-    description: 'Демонстрационный сценарий для знакомства с меню, накопления бонусов и повторных заказов.',
-    imageAlt: 'Кофе и уютная кофейня',
-    visual: 'loyalty',
+    category: '02 / АВТОМАТИЗАЦИЯ',
+    title: 'Название проекта',
+    description: 'Добавим контекст проекта и расскажем, какую задачу помогло решить это решение.',
+    imageAlt: 'Визуальная заглушка для будущего проекта EVOL',
+    visual: 'project',
   },
   {
     number: '03',
-    category: 'ФИТНЕС-СТУДИЯ',
-    title: 'Сайт, бот и CRM для студии',
-    description: 'Концепция записи на тренировки, уведомлений и передачи обращений администратору.',
-    imageAlt: 'Современный спортивный зал',
-    visual: 'fitness',
+    category: '03 / WEB-РАЗРАБОТКА',
+    title: 'Название проекта',
+    description: 'Здесь разместим исходную точку, объём работ и измеримый результат — когда он будет подтверждён.',
+    imageAlt: 'Визуальная заглушка для будущего проекта EVOL',
+    visual: 'project',
   },
   {
     number: '04',
-    category: 'ОНЛАЙН-ШКОЛА',
-    title: 'Платформа с AI-ассистентом',
-    description: 'Пример помощника, который отвечает на частые вопросы и помогает выбрать программу обучения.',
-    imageAlt: 'Учебный класс с партами',
-    visual: 'assistant',
+    category: '04 / AI И DIGITAL',
+    title: 'Название проекта',
+    description: 'Кейс будет заполнен реальной историей, материалами и согласованными результатами.',
+    imageAlt: 'Визуальная заглушка для будущего проекта EVOL',
+    visual: 'project',
   },
 ];
 
 export const processSteps = [
-  { number: '01', title: 'Заявка', text: 'Вы оставляете заявку и рассказываете, что хотите улучшить.' },
-  { number: '02', title: 'Анализ', text: 'Изучаем бизнес, аудиторию и текущие процессы.' },
-  { number: '03', title: 'Разработка', text: 'Создаём дизайн, настраиваем инструменты и интеграции.' },
-  { number: '04', title: 'Запуск', text: 'Тестируем сценарии, обучаем и передаём проект.' },
-  { number: '05', title: 'Поддержка', text: 'Остаёмся на связи и помогаем развивать решение.' },
+  { number: '01', title: 'Заявка', text: 'Знакомимся с задачей и определяем, что важно изменить.' },
+  { number: '02', title: 'Анализ', text: 'Погружаемся в контекст, аудиторию и текущие процессы.' },
+  { number: '03', title: 'Разработка', text: 'Собираем решение, дизайн и необходимые интеграции.' },
+  { number: '04', title: 'Запуск', text: 'Проверяем детали и готовим решение к работе.' },
+  { number: '05', title: 'Поддержка', text: 'Помогаем анализировать результат и развивать систему.' },
 ];
 
 export const faqs = [
