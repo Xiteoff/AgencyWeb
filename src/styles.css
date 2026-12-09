@@ -8,8 +8,8 @@
   --line: #e2ded6;
   --dark: #171916;
   --sand: #c1a982;
-  --serif: 'Playfair Display', Georgia, serif;
-  --sans: 'DM Sans', Arial, sans-serif;
+  --serif: 'Lora', Georgia, serif;
+  --sans: 'Golos Text', Arial, sans-serif;
   --container: 1320px;
   --gutter: clamp(24px, 6.2vw, 94px);
 }
