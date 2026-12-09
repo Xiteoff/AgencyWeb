@@ -5785,8 +5785,8 @@ html[data-theme="light"] .services-section::after {
   position: absolute;
   z-index: 0;
   top: 5%;
-  right: -5%;
-  width: min(46vw, 610px);
+  right: 0;
+  width: min(42vw, 520px);
   height: 96%;
   background:
     repeating-radial-gradient(ellipse at 72% 45%,
@@ -5836,8 +5836,8 @@ html[data-theme="light"] .cases-section::after {
   position: absolute;
   z-index: 0;
   top: 8%;
-  left: -9%;
-  width: min(44vw, 540px);
+  left: 0;
+  width: min(40vw, 500px);
   height: 80%;
   background:
     repeating-radial-gradient(ellipse at 40% 42%,
