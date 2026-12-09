@@ -6277,3 +6277,23 @@ html[data-theme="dark"] .site-header.is-compact .header-back-to-top {
 @media (prefers-reduced-motion: reduce) {
   .header-back-to-top, .site-header { transition: none !important; }
 }
+
+
+/* EVOL fluid cursor field — continuous shader pigment, not discrete stamps. */
+.hero-cursor-flow {
+  opacity: .84;
+  mix-blend-mode: screen;
+  transform: translateZ(0);
+}
+html[data-theme="light"] .hero-cursor-flow {
+  opacity: .88;
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .hero-cursor-flow {
+  opacity: .82;
+  mix-blend-mode: screen;
+}
+@media (max-width: 760px) {
+  .hero-cursor-flow { opacity: .7; }
+  html[data-theme="light"] .hero-cursor-flow { opacity: .72; }
+}
