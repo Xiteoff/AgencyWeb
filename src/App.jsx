@@ -174,120 +174,82 @@ function Hero({ onContact }) {
       uniform float uTime;
       uniform vec2 uPointer;
       uniform float uPointerActive;
-      uniform float uDarkTheme;
       uniform vec4 uTrail[32];
 
       float hash(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
+        p = fract(p * vec2(123.34,456.21));
+        p += dot(p,p+45.32);
+        return fract(p.x*p.y);
       }
       float noise(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1.,0.)), f.x),
-                   mix(hash(i + vec2(0.,1.)), hash(i + vec2(1.,1.)), f.x), f.y);
+        vec2 i=floor(p), f=fract(p);
+        f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+                   mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
       }
       float fbm(vec2 p) {
-        float v = 0.0, a = 0.5;
-        for (int i = 0; i < 4; i++) {
-          v += noise(p) * a;
-          p = mat2(1.6,-1.2,1.2,1.6) * p + 0.17;
-          a *= 0.5;
+        float v=0.0, a=0.5;
+        for(int i=0;i<4;i++) {
+          v+=noise(p)*a;
+          p=mat2(1.6,-1.2,1.2,1.6)*p+0.17;
+          a*=0.5;
         }
         return v;
       }
-      vec3 neon(float t) {
-        vec3 a = vec3(0.20,0.12,0.95);
-        vec3 b = vec3(0.02,0.55,1.00);
-        vec3 c = vec3(0.55,0.20,1.00);
-        vec3 d = vec3(1.00,0.12,0.62);
-        vec3 e = vec3(0.15,0.78,1.00);
-        t = fract(t);
-        if (t < 0.2) return mix(a,b,smoothstep(0.0,0.2,t));
-        if (t < 0.4) return mix(b,e,smoothstep(0.2,0.4,t));
-        if (t < 0.65) return mix(e,c,smoothstep(0.4,0.65,t));
-        if (t < 0.82) return mix(c,d,smoothstep(0.65,0.82,t));
-        return mix(d,a,smoothstep(0.82,1.0,t));
+      vec3 palette(float h) {
+        vec3 a=vec3(0.10,0.28,1.00);
+        vec3 b=vec3(0.02,0.86,0.96);
+        vec3 c=vec3(0.55,0.20,1.00);
+        vec3 d=vec3(1.00,0.12,0.55);
+        h=fract(h);
+        if(h<0.25) return mix(a,b,smoothstep(0.0,0.25,h));
+        if(h<0.5) return mix(b,c,smoothstep(0.25,0.5,h));
+        if(h<0.75) return mix(c,d,smoothstep(0.5,0.75,h));
+        return mix(d,a,smoothstep(0.75,1.0,h));
       }
       void main() {
-        vec2 uv = vUv;
-        vec2 p = (uv - 0.5) * vec2(uResolution.x / max(uResolution.y,1.0), 1.0);
-        float t = uTime * 0.13;
-        vec2 pointer = (uPointer - 0.5) * vec2(uResolution.x / max(uResolution.y,1.0), 1.0);
-        float influence = uPointerActive;
-        vec2 curl = vec2(fbm(p*2.2 + vec2(t,-t*.7)), fbm(p*2.2 + vec2(7.1,t*.8))) - 0.5;
-        vec2 q = p + curl * 0.15;
+        vec2 uv=vUv;
+        vec2 p=(uv-0.5)*vec2(uResolution.x/max(uResolution.y,1.0),1.0);
+        vec2 pointer=(uPointer-0.5)*vec2(uResolution.x/max(uResolution.y,1.0),1.0);
 
-        float field = 0.0;
-        vec3 pigment = vec3(0.0);
-        float weights = 0.0;
+        // The pointer only bends the pigment already left on the canvas.
+        vec2 toCursor=pointer-p;
+        float cursorInfluence=exp(-dot(toCursor,toCursor)*2.1)*uPointerActive;
+        vec2 flow=vec2(
+          fbm(p*3.4+vec2(uTime*0.12,-uTime*0.08)),
+          fbm(p*3.4+vec2(5.2,uTime*0.10))
+        )-0.5;
+        vec2 q=p+flow*0.035;
+        q+=normalize(toCursor+vec2(0.0001))*cursorInfluence*0.085;
 
-        // Large slow-moving gel masses enter from the edges, leaving the headline area open.
-        for (int i = 0; i < 5; i++) {
-          float fi = float(i);
-          float phase = t * (0.65 + fi*0.07) + fi*2.17;
-          vec2 center = vec2(
-            cos(phase*0.73 + fi*1.7) * (0.67 + 0.05*sin(phase)),
-            sin(phase*0.91 + fi*2.1) * 0.48
-          );
-          center.x += (i < 2 ? -0.75 : 0.75);
-          center += curl * 0.12;
-          vec2 delta = q - center;
-          float radius = 0.22 + 0.08*sin(phase*1.3);
-          float blob = exp(-dot(delta,delta)/(radius*radius));
-          float edge = smoothstep(0.02,0.95,blob);
-          float hue = 0.54 + fi*0.17 + sin(phase)*0.07;
-          pigment += neon(hue) * edge;
-          weights += edge;
-          field += blob;
-        }
+        float total=0.0;
+        vec3 pigment=vec3(0.0);
+        float weightSum=0.0;
 
-        // Cursor pulls the nearest gel into a soft, inertial teardrop.
-        vec2 toPointer = q - pointer;
-        float pointerDist = length(toPointer);
-        float pull = exp(-pointerDist*pointerDist*5.0) * influence;
-        vec2 stretched = q - toPointer * pull * 0.72;
-        float cursorLobe = exp(-dot(stretched-pointer,stretched-pointer)/0.075);
-        pigment += neon(0.78 + curl.x*0.3 + uTime*0.012) * cursorLobe * 0.9;
-        weights += cursorLobe * 0.9;
-
-        // Pigment wake: older samples expand, warp and dissolve into the surrounding gel.
-        for (int i = 0; i < 32; i++) {
-          vec4 sample = uTrail[i];
-          if (sample.z > 0.001) {
-            vec2 delta = q - sample.xy;
-            float age = sample.z;
-            float radius = 0.035 + age*0.032;
-            float distortion = fbm(delta*18.0 + vec2(t*2.0,float(i))) * 0.025;
-            float d = length(delta) + distortion;
-            float blob = exp(-(d*d)/(radius*radius));
-            float rim = exp(-pow((d-radius*0.82)/(radius*0.19),2.0));
-            float fade = 1.0 - smoothstep(1.8,5.0,age);
-            float strength = (blob*0.75 + rim*0.24) * fade;
-            pigment += neon(sample.w + age*0.025 + curl.y*0.12) * strength;
-            weights += strength;
+        // Large pigment bodies are created exclusively by pointer movement.
+        // Overlapping fields blend together into soft, fluid color collisions.
+        for(int i=0;i<32;i++) {
+          vec4 sample=uTrail[i];
+          if(sample.z>0.001) {
+            vec2 delta=q-sample.xy;
+            float age=sample.z;
+            float radius=0.17+age*0.035;
+            float warp=(fbm(delta*8.0+vec2(uTime*0.16,float(i)*0.7))-0.5)*0.045;
+            float distanceToBlob=length(delta)+warp;
+            float body=1.0-smoothstep(radius*0.72,radius*1.12,distanceToBlob);
+            float rim=exp(-pow((distanceToBlob-radius*0.82)/(radius*0.20),2.0));
+            float fade=1.0-smoothstep(2.0,3.8,age);
+            float strength=(body*0.88+rim*0.12)*fade;
+            vec3 ink=palette(sample.w+age*0.018);
+            pigment+=ink*strength;
+            weightSum+=strength;
+            total+=strength;
           }
         }
 
-        float noiseFlow = fbm(q*5.0 + vec2(t*1.7,-t));
-        float shimmer = smoothstep(0.58,0.9,noiseFlow) * min(weights,1.0);
-        pigment += neon(noiseFlow + t*0.06) * shimmer * 0.22;
-        weights += shimmer*0.22;
-
-        vec3 color = pigment / max(weights,0.0001);
-        float mass = 1.0 - exp(-weights*1.35);
-        float glow = exp(-abs(field-0.42)*3.2) * 0.16;
-
-        // A very small quiet pocket directly under the copy; the liquid field
-        // now reaches almost all the way to the headline without a white halo.
-        vec2 safe = (uv - vec2(0.34,0.49)) / vec2(0.13,0.22);
-        float clearZone = 1.0 - smoothstep(0.48,0.92,length(safe));
-        float visibility = 1.0 - clearZone*0.88;
-        float alpha = clamp((mass*0.62 + glow) * visibility,0.0,0.76);
-        vec3 surfaceTone = mix(vec3(0.94,0.91,0.98), vec3(0.075,0.055,0.105), uDarkTheme);
-        color = mix(color, surfaceTone, 0.035 + clearZone*0.22);
-        gl_FragColor = vec4(color,alpha);
+        vec3 color=pigment/max(weightSum,0.0001);
+        float alpha=smoothstep(0.015,0.72,total)*0.94;
+        gl_FragColor=vec4(color,alpha);
       }
     `;
 
@@ -327,7 +289,6 @@ function Hero({ onContact }) {
       time: gl.getUniformLocation(program,'uTime'),
       pointer: gl.getUniformLocation(program,'uPointer'),
       active: gl.getUniformLocation(program,'uPointerActive'),
-      darkTheme: gl.getUniformLocation(program,'uDarkTheme'),
       trail: gl.getUniformLocation(program,'uTrail[0]'),
     };
 
@@ -375,7 +336,6 @@ function Hero({ onContact }) {
       gl.uniform1f(uniforms.time,elapsed);
       gl.uniform2f(uniforms.pointer,pointer.x,pointer.y);
       gl.uniform1f(uniforms.active,pointer.active?1.0:0.0);
-      gl.uniform1f(uniforms.darkTheme,document.documentElement.dataset.theme === 'dark' ? 1.0 : 0.0);
       gl.uniform4fv(uniforms.trail,data);
       gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
