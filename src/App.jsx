@@ -175,7 +175,8 @@ function WatercolorCursor() {
 
     const addBloom = (x, y, speed = 0) => {
       const color = palette[Math.floor(Math.random() * palette.length)];
-      const radius = 72 + Math.random() * 72 + Math.min(speed * 0.18, 24);
+      const sizeVariation = Math.random() < 0.16 ? 34 + Math.random() * 58 : 0;
+      const radius = 42 + Math.random() * 94 + Math.min(speed * 0.035, 42) + sizeVariation;
       blooms.push({
         x, y, radius, color,
         rotation: Math.random() * Math.PI * 2,
@@ -183,9 +184,9 @@ function WatercolorCursor() {
         driftY: (Math.random() - 0.5) * 7,
         age: 0,
         life: 6.2 + Math.random() * 2.0,
-        strength: 0.095 + Math.random() * 0.045,
+        strength: 0.075 + Math.random() * 0.055,
       });
-      if (blooms.length > 54) blooms.shift();
+      if (blooms.length > 120) blooms.shift();
     };
 
     const onMove = (event) => {
@@ -200,12 +201,11 @@ function WatercolorCursor() {
       const dy = y - previous.y;
       const distance = Math.hypot(dx, dy);
       if (distance > 1) {
-        const spacing = 30;
-        const steps = Math.min(9, Math.floor(distance / spacing));
-        const count = Math.max(1, steps);
+        // Fill the complete pointer path, even when the cursor jumps a long distance between events.
+        const count = Math.min(120, Math.max(1, Math.ceil(distance / 17)));
         for (let i = 1; i <= count; i++) {
-          const t = Math.min(1, (i * spacing) / distance);
-          addBloom(previous.x + dx * t, previous.y + dy * t, distance);
+          const t = i / count;
+          addBloom(previous.x + dx * t, previous.y + dy * t, distance / count);
         }
         previous = { x, y };
       }
