@@ -144,6 +144,10 @@ function Hero({ onContact }) {
           <div className="tech-hud-segments" />
           <span className="tech-hud-crosshair tech-hud-crosshair-one" />
           <span className="tech-hud-crosshair tech-hud-crosshair-two" />
+          <div className="hud-satellite hud-satellite-one"><span /><i>01</i></div>
+          <div className="hud-satellite hud-satellite-two"><span /><i>02</i></div>
+          <div className="hud-data-panel hud-data-panel-top"><small>EVOL / SYSTEM 01</small><strong>STRATEGY</strong><i><b /></i></div>
+          <div className="hud-data-panel hud-data-panel-bottom"><small>GROWTH ENGINE</small><strong>DIGITAL / FLOW</strong><i><b /></i></div>
           <div className="growth-orbit growth-orbit-outer">
             <span className="growth-node growth-node-one" />
             <span className="growth-node growth-node-two" />
@@ -154,9 +158,11 @@ function Hero({ onContact }) {
             <span className="growth-node growth-node-five" />
           </div>
           <div className="sun-core">
+            <span className="core-glass-shine" />
             <span className="sun-core-symbol">↗</span>
             <strong>EVOL</strong>
             <small>GROWTH IN MOTION</small>
+            <span className="core-bottom-index">DIGITAL STUDIO · 2026</span>
           </div>
           <div className="growth-label growth-label-top"><i /> СТРАТЕГИЯ</div>
           <div className="growth-label growth-label-bottom"><i /> DIGITAL-СИСТЕМЫ</div>
