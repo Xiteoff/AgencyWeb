@@ -347,20 +347,22 @@ function Hero({ onContact }) {
     };
     const onMove = (event) => {
       const rect = host.getBoundingClientRect();
-      pointer.tx = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
-      pointer.ty = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      const nextX = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+      const nextY = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      const moved = Math.hypot(nextX-pointer.x,nextY-pointer.y);
+      // The cursor highlight is locked to the actual pointer position.
+      // Only the pigment samples behind it create the soft trailing motion.
+      pointer.x = nextX;
+      pointer.y = nextY;
+      pointer.tx = nextX;
+      pointer.ty = nextY;
       pointer.active = true;
+      if (moved > 0.00035) addPoint();
     };
     const onLeave = () => { pointer.active = false; };
     const render = (now) => {
       const dt = last ? Math.min((now-last)/1000,0.04) : 0.016;
       last = now; elapsed += dt;
-      const oldX=pointer.x, oldY=pointer.y;
-      const ease=1-Math.exp(-dt*5.2);
-      pointer.x += (pointer.tx-pointer.x)*ease;
-      pointer.y += (pointer.ty-pointer.y)*ease;
-      const moved=Math.hypot(pointer.x-oldX,pointer.y-oldY);
-      if (moved>0.0008) addPoint();
       trail.forEach((point)=>{point.age+=dt;});
       while(trail.length && trail[trail.length-1].age>5.0) trail.pop();
       const data=new Float32Array(32*4);
