@@ -468,7 +468,7 @@ export default function App() {
       const resolved = themePreference === 'system' ? (media.matches ? 'dark' : 'light') : themePreference;
       document.documentElement.dataset.theme = resolved;
       document.documentElement.dataset.themePreference = themePreference;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0d0b12' : '#f4f1f7');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#100d15' : '#eee8de');
     };
     const onSystemChange = () => { if (themePreference === 'system') applyTheme(); };
     applyTheme();
