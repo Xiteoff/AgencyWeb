@@ -178,103 +178,90 @@ function Hero({ onContact }) {
       uniform vec2 uTrailMotion[32];
 
       float hash(vec2 p) {
-        p = fract(p * vec2(123.34,456.21));
-        p += dot(p,p+45.32);
+        p=fract(p*vec2(123.34,456.21));
+        p+=dot(p,p+45.32);
         return fract(p.x*p.y);
       }
       float noise(vec2 p) {
         vec2 i=floor(p), f=fract(p);
         f=f*f*(3.0-2.0*f);
-        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
-                   mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+        return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
       }
       float fbm(vec2 p) {
         float v=0.0, a=0.5;
-        for(int i=0;i<4;i++) {
-          v+=noise(p)*a;
-          p=mat2(1.6,-1.2,1.2,1.6)*p+0.17;
-          a*=0.5;
-        }
+        for(int i=0;i<4;i++){ v+=noise(p)*a; p=mat2(1.6,-1.2,1.2,1.6)*p+0.13; a*=0.5; }
         return v;
       }
-      vec3 palette(float h) {
-        vec3 blue=vec3(0.025,0.20,1.0);
-        vec3 cyan=vec3(0.02,0.78,1.0);
-        vec3 violet=vec3(0.40,0.12,1.0);
-        vec3 lilac=vec3(0.76,0.48,1.0);
-        vec3 pink=vec3(1.0,0.13,0.62);
-        vec3 magenta=vec3(0.88,0.025,0.72);
+      vec3 spectrum(float h) {
+        vec3 c1=vec3(0.03,0.34,1.0);
+        vec3 c2=vec3(0.0,0.86,0.98);
+        vec3 c3=vec3(0.48,0.16,1.0);
+        vec3 c4=vec3(0.88,0.48,1.0);
+        vec3 c5=vec3(1.0,0.16,0.62);
+        vec3 c6=vec3(0.78,0.035,0.72);
         h=fract(h);
-        if(h<0.17) return mix(blue,cyan,smoothstep(0.0,0.17,h));
-        if(h<0.34) return mix(cyan,violet,smoothstep(0.17,0.34,h));
-        if(h<0.51) return mix(violet,lilac,smoothstep(0.34,0.51,h));
-        if(h<0.68) return mix(lilac,pink,smoothstep(0.51,0.68,h));
-        if(h<0.85) return mix(pink,magenta,smoothstep(0.68,0.85,h));
-        return mix(magenta,blue,smoothstep(0.85,1.0,h));
+        if(h<0.17) return mix(c1,c2,smoothstep(0.0,0.17,h));
+        if(h<0.34) return mix(c2,c3,smoothstep(0.17,0.34,h));
+        if(h<0.51) return mix(c3,c4,smoothstep(0.34,0.51,h));
+        if(h<0.68) return mix(c4,c5,smoothstep(0.51,0.68,h));
+        if(h<0.85) return mix(c5,c6,smoothstep(0.68,0.85,h));
+        return mix(c6,c1,smoothstep(0.85,1.0,h));
       }
-      void main() {
-        vec2 uv=vUv;
-        vec2 p=(uv-0.5)*vec2(uResolution.x/max(uResolution.y,1.0),1.0);
-        vec2 pointer=(uPointer-0.5)*vec2(uResolution.x/max(uResolution.y,1.0),1.0);
-
-        // The pointer only bends the pigment already left on the canvas.
-        vec2 toCursor=pointer-p;
-        float cursorInfluence=exp(-dot(toCursor,toCursor)*2.1)*uPointerActive;
-        vec2 flow=vec2(
-          fbm(p*3.4+vec2(uTime*0.12,-uTime*0.08)),
-          fbm(p*3.4+vec2(5.2,uTime*0.10))
-        )-0.5;
-        vec2 q=p+flow*0.035;
-        q+=normalize(toCursor+vec2(0.0001))*cursorInfluence*0.085;
-
-        float total=0.0;
+      void main(){
+        vec2 aspect=vec2(uResolution.x/max(uResolution.y,1.0),1.0);
+        vec2 p=(vUv-0.5)*aspect;
+        vec2 pointer=(uPointer-0.5)*aspect;
+        vec2 pull=pointer-p;
+        float influence=exp(-dot(pull,pull)*2.8)*uPointerActive;
+        vec2 distortion=vec2(fbm(p*2.6+uTime*0.045),fbm(p*2.6+vec2(8.0,-uTime*0.04)))-0.5;
+        vec2 q=p+distortion*0.018+normalize(pull+vec2(0.00001))*influence*0.022;
+        float ink=0.0;
+        float aura=0.0;
+        float shine=0.0;
         vec3 pigment=vec3(0.0);
-        float weightSum=0.0;
-
-        // Large pigment bodies are created exclusively by pointer movement.
-        // Overlapping fields blend together into soft, fluid color collisions.
-        for(int i=0;i<32;i++) {
-          vec4 sample=uTrail[i];
-          if(sample.z>0.001) {
-            vec2 motion=uTrailMotion[i];
-            vec2 axis=normalize(motion+vec2(0.00001));
-            vec2 delta=q-sample.xy;
-            float age=sample.z;
-            float stretch=clamp(length(motion)*4.2,0.0,0.42);
-            float along=dot(delta,axis);
-            float across=dot(delta,vec2(-axis.y,axis.x));
-            float shapedDistance=length(vec2(along/(1.0+stretch),across*(1.0+stretch*0.7)));
-            float radius=0.235+0.025*sin(float(i)*1.31+sample.w*7.0)+age*0.012;
-            float warp=(fbm(delta*4.2+vec2(uTime*0.10+float(i)*0.31,-uTime*0.075))-0.5)*0.065;
-            float ripple=sin(along*9.0-across*5.0+uTime*0.65+float(i))*0.008;
-            float distanceToBlob=shapedDistance+warp+ripple;
-            float body=1.0-smoothstep(radius*0.48,radius*1.48,distanceToBlob);
-            float rim=exp(-pow((distanceToBlob-radius*0.78)/(radius*0.25),2.0));
-            float fade=1.0-smoothstep(1.8,4.9,age);
-            float strength=(body*0.94+rim*0.06)*fade;
-            vec3 ink=palette(sample.w+age*0.018+length(motion)*0.42);
-            vec2 normal=normalize(delta+vec2(0.00001));
-            vec2 lightDir=normalize(vec2(-0.42,0.62));
-            float highlight=pow(max(dot(normal,lightDir),0.0),8.0);
-            float broadHighlight=pow(max(dot(normal,normalize(vec2(-0.72,0.95))),0.0),2.5);
-            float glossy=(highlight*0.58+broadHighlight*0.16)*body*fade;
-            pigment+=ink*strength;
-            pigment+=ink*glossy*0.28;
-            weightSum+=strength;
-            total+=strength;
-            total+=exp(-pow(distanceToBlob/(radius*1.85),2.0))*fade*0.10;
-          }
+        float pigmentWeight=0.0;
+        for(int i=0;i<31;i++){
+          vec4 a=uTrail[i];
+          vec4 b=uTrail[i+1];
+          if(a.z<0.001 || b.z<0.001) continue;
+          vec2 start=a.xy;
+          vec2 finish=b.xy;
+          vec2 segment=finish-start;
+          float segmentLength=max(dot(segment,segment),0.000001);
+          float t=clamp(dot(q-start,segment)/segmentLength,0.0,1.0);
+          vec2 nearest=start+segment*t;
+          vec2 delta=q-nearest;
+          float age=mix(a.z,b.z,t);
+          float speed=length(segment);
+          float wobble=fbm(nearest*7.0+vec2(uTime*0.08,float(i)*0.17));
+          float width=0.052+0.018*sin(t*3.14159)+clamp(speed*0.65,0.0,0.035);
+          float edgeNoise=(wobble-0.5)*0.018;
+          float distanceToLine=length(delta)+edgeNoise;
+          float fade=1.0-smoothstep(1.55,4.6,age);
+          float core=1.0-smoothstep(width*0.58,width*1.12,distanceToLine);
+          float feather=1.0-smoothstep(width*0.72,width*2.7,distanceToLine);
+          float halo=exp(-pow(distanceToLine/(width*3.5),2.0))*fade;
+          float weight=core*fade;
+          float hue=mix(a.w,b.w,t)+age*0.012+sin(t*5.0+uTime*0.12)*0.018;
+          vec3 color=spectrum(hue);
+          pigment+=color*weight;
+          pigmentWeight+=weight;
+          ink=max(ink,feather*fade);
+          aura+=halo*0.13;
+          vec2 tangent=normalize(segment+vec2(0.00001));
+          vec2 normal=vec2(-tangent.y,tangent.x);
+          float highlight=exp(-pow(dot(delta,normal)/(width*0.24),2.0))*exp(-pow(dot(delta,tangent)/(width*2.4),2.0));
+          shine=max(shine,highlight*core*fade);
         }
-
-        vec3 color=pigment/max(weightSum,0.0001);
-        float alpha=smoothstep(0.012,0.66,total)*0.97;
-        float gelLight=pow(max(0.0,1.0-length(flow)*2.4),2.0);
-        float softRim=exp(-pow((total-0.42)*2.4,2.0));
-        float shimmer=0.5+0.5*sin(p.x*8.0-p.y*5.0+uTime*0.55);
-        color=color*(0.68+0.22*gelLight+0.045*shimmer);
-        color+=color*softRim*0.24;
-        color+=vec3(0.55,0.66,1.0)*smoothstep(0.30,0.85,total)*0.10;
-        gl_FragColor=vec4(color,alpha);
+        vec3 base=pigment/max(pigmentWeight,0.0001);
+        float body=smoothstep(0.02,0.55,ink);
+        float flowingLight=0.5+0.5*sin(p.x*5.0+p.y*3.0-uTime*0.28);
+        vec3 liquid=base*(0.78+flowingLight*0.12);
+        liquid+=base*shine*0.42;
+        liquid+=vec3(0.58,0.72,1.0)*shine*0.22;
+        liquid+=base*aura*0.55;
+        float alpha=clamp(body*0.94+aura*0.42,0.0,0.94);
+        gl_FragColor=vec4(liquid,alpha);
       }
     `;
 
