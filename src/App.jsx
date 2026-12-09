@@ -167,7 +167,7 @@ function Hero({ onContact }) {
       active: false, initialized: false,
     };
     const trail = [];
-    const maxTrail = 20;
+    const maxTrail = 32;
     let width = 1;
     let height = 1;
     let frame = 0;
@@ -182,7 +182,7 @@ function Hero({ onContact }) {
 
     const fragmentSource = `
       precision highp float;
-      #define TRAIL_CAPACITY 20
+      #define TRAIL_CAPACITY 32
       uniform vec2 uResolution;
       uniform float uTime;
       uniform float uHasPointer;
@@ -217,17 +217,19 @@ function Hero({ onContact }) {
         return value;
       }
       vec3 palette(float value) {
-        float t = fract(value) * 5.0;
-        vec3 a = vec3(0.47, 0.30, 0.66);
-        vec3 b = vec3(0.68, 0.52, 0.78);
-        vec3 c = vec3(0.73, 0.49, 0.59);
-        vec3 d = vec3(0.74, 0.61, 0.47);
-        vec3 e = vec3(0.88, 0.82, 0.77);
+        float t = fract(value) * 6.0;
+        vec3 a = vec3(0.08, 0.78, 0.76);
+        vec3 b = vec3(0.20, 0.43, 0.96);
+        vec3 c = vec3(0.55, 0.30, 0.92);
+        vec3 d = vec3(0.96, 0.29, 0.63);
+        vec3 e = vec3(1.00, 0.48, 0.30);
+        vec3 f = vec3(0.98, 0.78, 0.32);
         if (t < 1.0) return mix(a, b, smoothstep(0.0, 1.0, t));
         if (t < 2.0) return mix(b, c, smoothstep(1.0, 2.0, t));
         if (t < 3.0) return mix(c, d, smoothstep(2.0, 3.0, t));
         if (t < 4.0) return mix(d, e, smoothstep(3.0, 4.0, t));
-        return mix(e, a, smoothstep(4.0, 5.0, t));
+        if (t < 5.0) return mix(e, f, smoothstep(4.0, 5.0, t));
+        return mix(f, a, smoothstep(5.0, 6.0, t));
       }
       float segmentDistance(vec2 p, vec2 a, vec2 b, out float along) {
         vec2 ab = b - a;
@@ -258,15 +260,17 @@ function Hero({ onContact }) {
             float along = 0.0;
             float distanceToPath = segmentDistance(warped, current.xy, previous.xy, along);
             float age = mix(current.z, previous.z, along);
-            float ageFade = 1.0 - smoothstep(1.0, 2.65, age);
-            float width = 0.052 + ribbonNoise * 0.023;
+            float ageFade = 1.0 - smoothstep(0.65, 3.4, age);
+            float width = 0.031 + ribbonNoise * 0.031;
             width *= 0.78 + 0.22 * sin(along * 5.4 + float(i) * 0.37);
 
             float body = 1.0 - smoothstep(width * 0.34, width * 1.28, distanceToPath);
             float bloom = 1.0 - smoothstep(width * 0.7, width * 3.8, distanceToPath);
             float feather = 1.0 - smoothstep(width * 1.8, width * 6.2, distanceToPath);
-            float strength = ageFade * (body * 0.48 + bloom * 0.31 + feather * 0.09);
-            float tintPhase = fract(float(i) * 0.083 + along * 0.13 + uTime * 0.008);
+            float granulation = 0.68 + 0.32 * noise2(warped * 92.0 + vec2(float(i) * 7.1));
+            float tide = exp(-pow((distanceToPath / max(width, 0.001) - 0.9) * 4.0, 2.0));
+            float strength = ageFade * granulation * (body * 0.40 + bloom * 0.34 + feather * 0.12 + tide * 0.08);
+            float tintPhase = fract(float(i) * 0.137 + along * 0.105 + age * 0.035 + ribbonNoise * 0.055);
             vec3 tint = palette(tintPhase);
             float vein = 0.88 + 0.12 * sin(along * 13.0 + ribbonNoise * 7.0 + uTime * 0.018);
             pigment += tint * strength * vein;
@@ -291,7 +295,7 @@ function Hero({ onContact }) {
         pigment += palette(colorVeil * 0.92 + uTime * 0.004) * veilStrength;
         density += veilStrength;
 
-        float alpha = clamp(1.0 - exp(-density * 1.42), 0.0, 0.42);
+        float alpha = clamp(1.0 - exp(-density * 2.0), 0.0, 0.58);
         vec3 color = pigment / max(density, 0.0001);
         gl_FragColor = vec4(color, alpha);
       }
@@ -404,7 +408,7 @@ function Hero({ onContact }) {
 
       let pointerMoving = false;
       if (pointer.active && pointer.initialized) {
-        const easing = 1 - Math.exp(-delta / 115);
+        const easing = 1 - Math.exp(-delta / 78);
         const oldX = pointer.x;
         const oldY = pointer.y;
         pointer.x += (pointer.targetX - pointer.x) * easing;
@@ -412,8 +416,8 @@ function Hero({ onContact }) {
 
         const distance = Math.hypot(pointer.x - oldX, pointer.y - oldY);
         pointerMoving = distance > 0.35;
-        if (distance > 0.7) {
-          const steps = Math.min(4, Math.max(1, Math.ceil(distance / 9)));
+        if (distance > 0.28) {
+          const steps = Math.min(8, Math.max(1, Math.ceil(distance / 2.8)));
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
             addTrailPoint(oldX + (pointer.x - oldX) * t, oldY + (pointer.y - oldY) * t);
@@ -423,7 +427,7 @@ function Hero({ onContact }) {
       }
 
       trail.forEach((point) => { point.age += delta * 0.001; });
-      while (trail.length && trail[trail.length - 1].age > 2.65) trail.pop();
+      while (trail.length && trail[trail.length - 1].age > 3.4) trail.pop();
 
       const trailUniforms = new Float32Array(maxTrail * 4);
       trail.forEach((point, index) => {
