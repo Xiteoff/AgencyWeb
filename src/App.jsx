@@ -129,7 +129,7 @@ function Hero({ onContact }) {
 
   useEffect(() => {
     const canvas = flowCanvasRef.current;
-    const host = canvas?.parentElement;
+    const host = canvas?.closest('.hero');
     const context = canvas?.getContext('2d', { alpha: true });
     if (!canvas || !host || !context) return undefined;
 
