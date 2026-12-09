@@ -150,12 +150,13 @@ function WatercolorCursor() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    
     const ctx = canvas?.getContext('2d', { alpha: true });
     if (!canvas || !ctx || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
     let previous = null;
+    let previousMoveTime = 0;
+    let strokeStartedAt = 0;
     const blooms = [];
     const palette = [
       [102, 91, 232], [83, 151, 235], [91, 202, 220],
@@ -173,10 +174,12 @@ function WatercolorCursor() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const addBloom = (x, y, speed = 0) => {
+    const addBloom = (x, y, speed, strokeDuration) => {
       const color = palette[Math.floor(Math.random() * palette.length)];
-      const sizeVariation = Math.random() < 0.16 ? 34 + Math.random() * 58 : 0;
-      const radius = 42 + Math.random() * 94 + Math.min(speed * 0.035, 42) + sizeVariation;
+      // Fast flicks stay tight; a sustained, controlled stroke gradually blooms wider.
+      const speedFactor = Math.max(0, Math.min(1, (0.95 - speed) / 0.8));
+      const durationFactor = Math.max(0, Math.min(1, strokeDuration / 2400));
+      const radius = 27 + speedFactor * 34 + durationFactor * 108 + Math.random() * 18;
       blooms.push({
         x, y, radius, color,
         rotation: Math.random() * Math.PI * 2,
@@ -186,28 +189,47 @@ function WatercolorCursor() {
         life: 6.2 + Math.random() * 2.0,
         strength: 0.075 + Math.random() * 0.055,
       });
-      if (blooms.length > 120) blooms.shift();
+      if (blooms.length > 260) blooms.splice(0, blooms.length - 260);
     };
 
     const onMove = (event) => {
-      const x = event.clientX;
-      const y = event.clientY;
-      if (!previous) {
-        previous = { x, y };
-        addBloom(x, y, 0);
-        return;
-      }
-      const dx = x - previous.x;
-      const dy = y - previous.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance > 1) {
-        // Fill the complete pointer path, even when the cursor jumps a long distance between events.
-        const count = Math.min(120, Math.max(1, Math.ceil(distance / 17)));
-        for (let i = 1; i <= count; i++) {
-          const t = i / count;
-          addBloom(previous.x + dx * t, previous.y + dy * t, distance / count);
+      const samples = typeof event.getCoalescedEvents === 'function'
+        ? event.getCoalescedEvents()
+        : [event];
+      for (const sample of samples.length ? samples : [event]) {
+        const x = sample.clientX;
+        const y = sample.clientY;
+        const moveTime = sample.timeStamp || performance.now();
+        if (!previous) {
+          previous = { x, y };
+          previousMoveTime = moveTime;
+          strokeStartedAt = moveTime;
+          addBloom(x, y, 0, 0);
+          continue;
         }
-        previous = { x, y };
+
+        const dx = x - previous.x;
+        const dy = y - previous.y;
+        const distance = Math.hypot(dx, dy);
+        const deltaTime = Math.max(1, moveTime - previousMoveTime);
+        if (distance > 0.5) {
+          if (moveTime - previousMoveTime > 190) strokeStartedAt = moveTime;
+          const speed = distance / deltaTime;
+          const strokeDuration = Math.max(0, moveTime - strokeStartedAt);
+          // Dense interpolation prevents holes between pointer events, including fast flicks.
+          const count = Math.max(1, Math.ceil(distance / 6));
+          for (let i = 1; i <= count; i++) {
+            const t = i / count;
+            addBloom(
+              previous.x + dx * t,
+              previous.y + dy * t,
+              speed,
+              strokeDuration
+            );
+          }
+          previous = { x, y };
+          previousMoveTime = moveTime;
+        }
       }
     };
 
@@ -285,7 +307,6 @@ function WatercolorCursor() {
 
   return <canvas ref={canvasRef} className="watercolor-cursor-layer" aria-hidden="true" />;
 }
-
 function Hero({ onContact }) {
   return (
     <section className="hero" id="top">
