@@ -163,6 +163,12 @@ function Hero({ onContact }) {
     let lastFrame = 0;
     let lastPoint = null;
     let washes = [];
+    const pointer = {
+      x: 0, y: 0,
+      targetX: 0, targetY: 0,
+      initialized: false,
+      active: false,
+    };
 
     const resize = () => {
       const bounds = host.getBoundingClientRect();
@@ -198,42 +204,40 @@ function Hero({ onContact }) {
     };
 
     const makeWash = (x, y, scale = 1) => {
-      const radius = (76 + Math.random() * 76) * scale;
-      const shape = Array.from({ length: 13 }, (_, index) => {
-        const angle = (Math.PI * 2 * index) / 13;
-        const irregularity = .78 + Math.random() * .42;
+      const radius = (122 + Math.random() * 76) * scale;
+      const shape = Array.from({ length: 18 }, (_, index) => {
+        const angle = (Math.PI * 2 * index) / 18;
+        const irregularity = .86 + Math.random() * .28;
         return { angle, radius: radius * irregularity };
       });
       washes.push({
-        x: x + (Math.random() - .5) * 28,
-        y: y + (Math.random() - .5) * 28,
+        x, y,
         radius,
-        scaleX: .72 + Math.random() * .66,
-        scaleY: .72 + Math.random() * .64,
-        rotation: (Math.random() - .5) * 1.2,
+        scaleX: 1.02 + Math.random() * .42,
+        scaleY: .82 + Math.random() * .38,
+        rotation: (Math.random() - .5) * .5,
         shape,
-        color: Math.random() > .76 ? 'rose' : Math.random() > .58 ? 'sand' : Math.random() > .42 ? 'lilac' : 'plum',
+        color: Math.random() > .78 ? 'rose' : Math.random() > .61 ? 'sand' : Math.random() > .4 ? 'lilac' : 'plum',
         life: 1,
-        driftX: (Math.random() - .5) * 10,
-        driftY: (Math.random() - .5) * 10,
+        driftX: (Math.random() - .5) * 9,
+        driftY: (Math.random() - .5) * 9,
       });
     };
 
     const drawWash = (wash, colors) => {
-      const radius = wash.radius * (1 + (1 - wash.life) * .17);
+      const radius = wash.radius * (1 + (1 - wash.life) * .16);
       context.save();
       context.translate(wash.x + wash.driftX * (1 - wash.life), wash.y + wash.driftY * (1 - wash.life));
       context.rotate(wash.rotation);
       context.scale(wash.scaleX, wash.scaleY);
 
-      const gradient = context.createRadialGradient(0, 0, radius * .08, 0, 0, radius);
+      const gradient = context.createRadialGradient(0, 0, radius * .03, 0, 0, radius);
       gradient.addColorStop(0, colors[wash.color]);
-      gradient.addColorStop(.31, colors[wash.color]);
-      gradient.addColorStop(.62, colors.edge);
-      gradient.addColorStop(.84, colors.pearl);
+      gradient.addColorStop(.38, colors[wash.color]);
+      gradient.addColorStop(.73, colors.edge);
+      gradient.addColorStop(.91, colors.pearl);
       gradient.addColorStop(1, 'rgba(0,0,0,0)');
 
-      // Rounded, irregular perimeter gives each wash a pigment-like edge.
       context.beginPath();
       wash.shape.forEach((point, index) => {
         const next = wash.shape[(index + 1) % wash.shape.length];
@@ -248,30 +252,60 @@ function Hero({ onContact }) {
       });
       context.closePath();
 
-      context.globalAlpha = wash.life * .88;
+      context.globalAlpha = wash.life * .82;
       context.fillStyle = gradient;
       context.shadowColor = colors[wash.color];
-      context.shadowBlur = 30;
+      context.shadowBlur = 34;
       context.fill();
 
-      // A soft translucent second bloom creates layered watercolor pigment.
-      context.globalAlpha = wash.life * .35;
-      const inner = context.createRadialGradient(-radius * .16, -radius * .1, 0, 0, 0, radius * .68);
+      context.globalAlpha = wash.life * .3;
+      const inner = context.createRadialGradient(-radius * .13, -radius * .1, 0, 0, 0, radius * .64);
       inner.addColorStop(0, colors[wash.color]);
-      inner.addColorStop(.58, colors.edge);
+      inner.addColorStop(.62, colors.edge);
       inner.addColorStop(1, 'rgba(0,0,0,0)');
       context.fillStyle = inner;
       context.fill();
-
       context.restore();
     };
 
     const draw = (time) => {
-      const delta = lastFrame ? Math.min(time - lastFrame, 34) : 16;
+      const delta = lastFrame ? Math.min(time - lastFrame, 32) : 16;
       lastFrame = time;
       context.clearRect(0, 0, width, height);
 
-      washes.forEach((wash) => { wash.life -= delta * .00024; });
+      // Ease toward the actual pointer position instead of stamping a new
+      // random shape for every raw mouse event. This removes visible jitter.
+      let pointerMoving = false;
+      if (pointer.active && pointer.initialized) {
+        const easing = 1 - Math.pow(.82, delta / 16.67);
+        pointer.x += (pointer.targetX - pointer.x) * easing;
+        pointer.y += (pointer.targetY - pointer.y) * easing;
+        const remaining = Math.hypot(pointer.targetX - pointer.x, pointer.targetY - pointer.y);
+        pointerMoving = remaining > .7;
+
+        if (!lastPoint) {
+          makeWash(pointer.x, pointer.y, 1.12);
+          lastPoint = { x: pointer.x, y: pointer.y };
+        } else {
+          const distance = Math.hypot(pointer.x - lastPoint.x, pointer.y - lastPoint.y);
+          const spacing = 42;
+          if (distance >= spacing) {
+            const count = Math.min(4, Math.floor(distance / spacing));
+            for (let index = 1; index <= count; index += 1) {
+              const progress = index / count;
+              const x = lastPoint.x + (pointer.x - lastPoint.x) * progress;
+              const y = lastPoint.y + (pointer.y - lastPoint.y) * progress;
+              makeWash(x, y, .94 + Math.random() * .2);
+              if (index === count && distance > spacing * 1.8) {
+                makeWash(x + 24, y - 18, .66);
+              }
+            }
+            lastPoint = { x: pointer.x, y: pointer.y };
+          }
+        }
+      }
+
+      washes.forEach((wash) => { wash.life -= delta * .0002; });
       washes = washes.filter((wash) => wash.life > .015);
 
       if (washes.length) {
@@ -282,7 +316,7 @@ function Hero({ onContact }) {
         context.restore();
       }
 
-      if (washes.length) {
+      if (washes.length || pointerMoving) {
         frame = window.requestAnimationFrame(draw);
       } else {
         frame = 0;
@@ -300,30 +334,22 @@ function Hero({ onContact }) {
       const y = event.clientY - bounds.top;
       if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
 
-      if (lastPoint) {
-        const dx = x - lastPoint.x;
-        const dy = y - lastPoint.y;
-        const distance = Math.hypot(dx, dy);
-        const steps = Math.min(7, Math.max(1, Math.ceil(distance / 44)));
-        for (let step = 1; step <= steps; step += 1) {
-          const progress = step / steps;
-          const px = lastPoint.x + dx * progress;
-          const py = lastPoint.y + dy * progress;
-          makeWash(px, py, .82 + Math.random() * .48);
-          if (step % 2 === 0) makeWash(px + (Math.random() - .5) * 46, py + (Math.random() - .5) * 42, .55);
-        }
-      } else {
-        makeWash(x, y, 1.05);
-        makeWash(x + 24, y - 18, .65);
+      if (!pointer.active || !pointer.initialized) {
+        pointer.x = x;
+        pointer.y = y;
+        pointer.initialized = true;
+        lastPoint = null;
       }
-
-      lastPoint = { x, y };
-      if (washes.length > 42) washes.splice(0, washes.length - 42);
+      pointer.targetX = x;
+      pointer.targetY = y;
+      pointer.active = true;
       schedule();
     };
 
     const handlePointerLeave = () => {
+      pointer.active = false;
       lastPoint = null;
+      schedule();
     };
 
     resize();
