@@ -6168,3 +6168,112 @@ html[data-theme="dark"] .hero-cursor-flow {
 @media (prefers-reduced-motion: reduce) {
   .hero-cursor-flow { display: none !important; }
 }
+
+
+/* EVOL watercolor pointer blooms — large, soft pigment fields. */
+.hero-cursor-flow {
+  opacity: .76;
+  mix-blend-mode: soft-light;
+}
+html[data-theme="light"] .hero-cursor-flow {
+  opacity: .9;
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .hero-cursor-flow {
+  opacity: .7;
+  mix-blend-mode: screen;
+}
+
+/* Compact scroll header: only the EVOL wordmark on the left and a
+   clear back-to-top control on the right. The hero remains visible
+   through the header; there is no divider or opaque panel. */
+.site-header {
+  transition: height .32s cubic-bezier(.2,.7,.2,1), background .28s ease, box-shadow .28s ease;
+}
+.header-back-to-top {
+  display: none;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(133, 86, 178, .36);
+  border-radius: 50%;
+  color: #70419e;
+  background: rgba(244, 237, 228, .36);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-5px) scale(.9);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.2,.8,.2,1), background .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.header-back-to-top svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.header-back-to-top:hover {
+  border-color: rgba(128, 79, 181, .66);
+  background: rgba(220, 202, 235, .62);
+  box-shadow: 0 5px 22px rgba(114, 68, 159, .16);
+  transform: translateY(-3px);
+}
+.site-header.is-compact {
+  height: 66px !important;
+  min-height: 66px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.site-header.is-compact .header-inner {
+  height: 66px !important;
+  min-height: 66px !important;
+  justify-content: space-between;
+}
+.site-header.is-compact .brand {
+  min-width: 0;
+  gap: 0;
+}
+.site-header.is-compact .brand-tagline,
+.site-header.is-compact .brand-word > span,
+.site-header.is-compact .main-nav,
+.site-header.is-compact .menu-toggle {
+  display: none !important;
+}
+.site-header.is-compact .brand-word {
+  font-size: 23px;
+  letter-spacing: .16em;
+}
+.site-header.is-compact .header-back-to-top {
+  display: inline-flex;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+html[data-theme="light"] .site-header.is-compact .brand-word { color: #211927; }
+html[data-theme="light"] .site-header.is-compact .header-back-to-top {
+  color: #72449e;
+  border-color: rgba(117, 75, 156, .35);
+  background: rgba(239, 230, 219, .44);
+}
+html[data-theme="dark"] .site-header.is-compact .brand-word { color: #f2eaf8; }
+html[data-theme="dark"] .site-header.is-compact .header-back-to-top {
+  color: #ddc5f6;
+  border-color: rgba(199, 160, 237, .4);
+  background: rgba(28, 20, 38, .45);
+}
+@media (max-width: 760px) {
+  .site-header.is-compact,
+  .site-header.is-compact .header-inner {
+    height: 60px !important;
+    min-height: 60px !important;
+  }
+  .site-header.is-compact .brand-word { font-size: 20px; }
+  .site-header.is-compact .header-back-to-top { width: 40px; height: 40px; flex-basis: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-back-to-top, .site-header { transition: none !important; }
+}
