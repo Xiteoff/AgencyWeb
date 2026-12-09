@@ -7008,3 +7008,30 @@ html[data-theme="dark"] .watercolor-cursor-layer {
 html[data-theme="light"] .watercolor-cursor-layer {
   mix-blend-mode: multiply;
 }
+
+
+/* Keep the established monochrome hero while the watercolor layer spans the whole page. */
+.hero,
+.hero-photo {
+  background: #fff !important;
+}
+.hero-photo {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.hero-photo > img,
+.hero-photo-overlay,
+.hero::before,
+.hero::after,
+.hero-tech-grid,
+.hero-circuit-lines {
+  display: none !important;
+}
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .hero-photo {
+  background: #000 !important;
+}
+html[data-theme="light"] .hero,
+html[data-theme="light"] .hero-photo {
+  background: #fff !important;
+}
