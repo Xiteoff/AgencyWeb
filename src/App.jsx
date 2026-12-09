@@ -151,30 +151,38 @@ function Hero({ onContact }) {
   useEffect(() => {
     const canvas = flowCanvasRef.current;
     const host = canvas?.closest('.hero');
-    const gl = canvas?.getContext('webgl', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      premultipliedAlpha: false,
-      preserveDrawingBuffer: true,
-      powerPreference: 'low-power',
-    });
-    if (!canvas || !host || !gl) return undefined;
-
+    if (!canvas || !host) return undefined;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let gl = null;
+    let program = null;
+    let buffer = null;
+    let vertexShader = null;
+    let fragmentShader = null;
+    let uniforms = null;
+    let failed = false;
+
+    const pointer = {
+      x: 0, y: 0, targetX: 0, targetY: 0,
+      active: false, initialized: false,
+    };
+    const trail = [];
+    const maxTrail = 20;
+    let width = 1;
+    let height = 1;
+    let frame = 0;
+    let lastFrame = 0;
+    let elapsed = 0;
+    let pointerHasMoved = false;
 
     const vertexSource = `
       attribute vec2 aPosition;
-      void main() {
-        gl_Position = vec4(aPosition, 0.0, 1.0);
-      }
+      void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }
     `;
 
     const fragmentSource = `
       precision highp float;
       #define TRAIL_CAPACITY 20
-
       uniform vec2 uResolution;
       uniform float uTime;
       uniform float uHasPointer;
@@ -187,7 +195,6 @@ function Hero({ onContact }) {
         p += dot(p, p + 45.32);
         return fract(p.x * p.y);
       }
-
       float noise2(vec2 p) {
         vec2 i = floor(p);
         vec2 f = fract(p);
@@ -198,7 +205,6 @@ function Hero({ onContact }) {
         float d = hash21(i + vec2(1.0, 1.0));
         return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
       }
-
       float fbm(vec2 p) {
         float value = 0.0;
         float amplitude = 0.5;
@@ -210,34 +216,28 @@ function Hero({ onContact }) {
         }
         return value;
       }
-
       vec3 palette(float value) {
         float t = fract(value) * 5.0;
-        vec3 a = vec3(0.47, 0.30, 0.66); // violet
-        vec3 b = vec3(0.68, 0.52, 0.78); // lilac
-        vec3 c = vec3(0.73, 0.49, 0.59); // dusty rose
-        vec3 d = vec3(0.74, 0.61, 0.47); // muted sand
-        vec3 e = vec3(0.88, 0.82, 0.77); // pearl beige
+        vec3 a = vec3(0.47, 0.30, 0.66);
+        vec3 b = vec3(0.68, 0.52, 0.78);
+        vec3 c = vec3(0.73, 0.49, 0.59);
+        vec3 d = vec3(0.74, 0.61, 0.47);
+        vec3 e = vec3(0.88, 0.82, 0.77);
         if (t < 1.0) return mix(a, b, smoothstep(0.0, 1.0, t));
         if (t < 2.0) return mix(b, c, smoothstep(1.0, 2.0, t));
         if (t < 3.0) return mix(c, d, smoothstep(2.0, 3.0, t));
         if (t < 4.0) return mix(d, e, smoothstep(3.0, 4.0, t));
         return mix(e, a, smoothstep(4.0, 5.0, t));
       }
-
       float segmentDistance(vec2 p, vec2 a, vec2 b, out float along) {
         vec2 ab = b - a;
         float lengthSquared = max(dot(ab, ab), 0.00001);
         along = clamp(dot(p - a, ab) / lengthSquared, 0.0, 1.0);
         return length(p - (a + ab * along));
       }
-
       void main() {
         vec2 p = (gl_FragCoord.xy - 0.5 * uResolution) / max(uResolution.y, 1.0);
         float time = uTime * 0.12;
-
-        // Slowly moving domain warp makes the pigment edge roll and fold
-        // instead of looking like a geometrically perfect cursor line.
         vec2 flow;
         flow.x = fbm(p * 2.4 + vec2(time * 0.46, -time * 0.23));
         flow.y = fbm(p * 2.4 + vec2(7.7 - time * 0.27, 3.1 + time * 0.37));
@@ -249,8 +249,8 @@ function Hero({ onContact }) {
 
         vec3 pigment = vec3(0.0);
         float density = 0.0;
-
         float ribbonNoise = fbm(warped * 8.0 + vec2(time * 0.7, -time * 0.55));
+
         for (int i = 0; i < TRAIL_CAPACITY - 1; i++) {
           if (i < uTrailCount - 1) {
             vec4 current = uTrail[i];
@@ -259,30 +259,21 @@ function Hero({ onContact }) {
             float distanceToPath = segmentDistance(warped, current.xy, previous.xy, along);
             float age = mix(current.z, previous.z, along);
             float ageFade = 1.0 - smoothstep(1.0, 2.65, age);
-
-            float edgeNoise = ribbonNoise;
-            float width = 0.052 + edgeNoise * 0.023;
+            float width = 0.052 + ribbonNoise * 0.023;
             width *= 0.78 + 0.22 * sin(along * 5.4 + float(i) * 0.37);
 
             float body = 1.0 - smoothstep(width * 0.34, width * 1.28, distanceToPath);
             float bloom = 1.0 - smoothstep(width * 0.7, width * 3.8, distanceToPath);
             float feather = 1.0 - smoothstep(width * 1.8, width * 6.2, distanceToPath);
-
             float strength = ageFade * (body * 0.48 + bloom * 0.31 + feather * 0.09);
             float tintPhase = fract(float(i) * 0.083 + along * 0.13 + uTime * 0.008);
             vec3 tint = palette(tintPhase);
-
-            // Very subtle, shifting color veins inside the fluid body.
-            float vein = 0.88 + 0.12 * sin(
-              along * 13.0 + edgeNoise * 7.0 + uTime * 0.018
-            );
+            float vein = 0.88 + 0.12 * sin(along * 13.0 + ribbonNoise * 7.0 + uTime * 0.018);
             pigment += tint * strength * vein;
             density += strength;
           }
         }
 
-        // A broad, soft plume around the pointer merges into the trailing
-        // ribbon, so the color behaves like liquid rather than dots.
         if (uHasPointer > 0.5 && uTrailCount > 0) {
           float headNoise = fbm(warped * 6.0 + vec2(time * 0.9, -time * 0.72));
           float headDistance = length(warped - uMouse + (flow - 0.5) * 0.08);
@@ -295,7 +286,6 @@ function Hero({ onContact }) {
           density += headStrength;
         }
 
-        // A second, slower undertow gives the trail a multi-colour liquid edge.
         float colorVeil = ribbonNoise;
         float veilStrength = smoothstep(0.48, 0.76, colorVeil) * density * 0.12;
         pigment += palette(colorVeil * 0.92 + uTime * 0.004) * veilStrength;
@@ -307,89 +297,107 @@ function Hero({ onContact }) {
       }
     `;
 
-    const compileShader = (type, source) => {
-      const shader = gl.createShader(type);
-      if (!shader) return null;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        console.error('EVOL fluid shader:', gl.getShaderInfoLog(shader));
-        gl.deleteShader(shader);
-        return null;
-      }
-      return shader;
-    };
-
-    const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
-    const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
-    if (!vertexShader || !fragmentShader) return undefined;
-
-    const program = gl.createProgram();
-    if (!program) return undefined;
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      console.error('EVOL fluid program:', gl.getProgramInfoLog(program));
-      return undefined;
-    }
-
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-      -1, -1, 1, -1, -1, 1, 1, 1,
-    ]), gl.STATIC_DRAW);
-
-    gl.useProgram(program);
-    const positionLocation = gl.getAttribLocation(program, 'aPosition');
-    gl.enableVertexAttribArray(positionLocation);
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-
-    const resolutionLocation = gl.getUniformLocation(program, 'uResolution');
-    const timeLocation = gl.getUniformLocation(program, 'uTime');
-    const pointerLocation = gl.getUniformLocation(program, 'uMouse');
-    const activeLocation = gl.getUniformLocation(program, 'uHasPointer');
-    const trailCountLocation = gl.getUniformLocation(program, 'uTrailCount');
-    const trailLocation = gl.getUniformLocation(program, 'uTrail[0]');
-
-    const pointer = {
-      x: 0,
-      y: 0,
-      targetX: 0,
-      targetY: 0,
-      active: false,
-      initialized: false,
-    };
-    const trail = [];
-    const maxTrail = 20;
-    let width = 0;
-    let height = 0;
-    let frame = 0;
-    let lastFrame = 0;
-    let elapsed = 0;
-    let pointerHasMoved = false;
-
     const resize = () => {
       const bounds = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 0.95);
       width = Math.max(1, bounds.width);
       height = Math.max(1, bounds.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 0.95);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+    };
+
+    const initializeFluid = () => {
+      if (gl) return true;
+      if (failed) return false;
+
+      gl = canvas.getContext('webgl', {
+        alpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        premultipliedAlpha: false,
+        preserveDrawingBuffer: true,
+        powerPreference: 'low-power',
+      });
+      if (!gl) {
+        failed = true;
+        return false;
+      }
+
+      const compileShader = (type, source) => {
+        const shader = gl.createShader(type);
+        if (!shader) return null;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error('EVOL fluid shader:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      };
+
+      vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
+      fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
+      if (!vertexShader || !fragmentShader) {
+        failed = true;
+        return false;
+      }
+
+      program = gl.createProgram();
+      if (!program) {
+        failed = true;
+        return false;
+      }
+      gl.attachShader(program, vertexShader);
+      gl.attachShader(program, fragmentShader);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error('EVOL fluid program:', gl.getProgramInfoLog(program));
+        failed = true;
+        return false;
+      }
+
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1, 1, -1, -1, 1, 1, 1,
+      ]), gl.STATIC_DRAW);
+
+      gl.useProgram(program);
+      const positionLocation = gl.getAttribLocation(program, 'aPosition');
+      gl.enableVertexAttribArray(positionLocation);
+      gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+      uniforms = {
+        resolution: gl.getUniformLocation(program, 'uResolution'),
+        time: gl.getUniformLocation(program, 'uTime'),
+        pointer: gl.getUniformLocation(program, 'uMouse'),
+        active: gl.getUniformLocation(program, 'uHasPointer'),
+        trailCount: gl.getUniformLocation(program, 'uTrailCount'),
+        trail: gl.getUniformLocation(program, 'uTrail[0]'),
+      };
+
+      resize();
+      return true;
     };
 
     const addTrailPoint = (x, y) => {
-      const point = {
+      trail.unshift({
         x: (x - width * 0.5) / height,
         y: (height * 0.5 - y) / height,
         age: 0,
-      };
-      trail.unshift(point);
+      });
       if (trail.length > maxTrail) trail.length = maxTrail;
     };
 
     const render = (timestamp) => {
+      if (!gl || !program || !uniforms) {
+        frame = 0;
+        return;
+      }
+
       const delta = lastFrame ? Math.min(timestamp - lastFrame, 32) : 16;
       lastFrame = timestamp;
       elapsed += delta * 0.001;
@@ -427,16 +435,16 @@ function Hero({ onContact }) {
       });
 
       gl.useProgram(program);
-      gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-      gl.uniform1f(timeLocation, elapsed);
+      gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+      gl.uniform1f(uniforms.time, elapsed);
       gl.uniform2f(
-        pointerLocation,
+        uniforms.pointer,
         (pointer.x - width * 0.5) / height,
         (height * 0.5 - pointer.y) / height
       );
-      gl.uniform1f(activeLocation, pointer.active && pointerHasMoved ? 1 : 0);
-      gl.uniform1i(trailCountLocation, trail.length);
-      gl.uniform4fv(trailLocation, trailUniforms);
+      gl.uniform1f(uniforms.active, pointer.active && pointerHasMoved ? 1 : 0);
+      gl.uniform1i(uniforms.trailCount, trail.length);
+      gl.uniform4fv(uniforms.trail, trailUniforms);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -460,11 +468,13 @@ function Hero({ onContact }) {
       if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
 
       if (!pointer.initialized) {
+        if (!initializeFluid()) return;
         pointer.x = x;
         pointer.y = y;
         pointer.targetX = x;
         pointer.targetY = y;
         pointer.initialized = true;
+        addTrailPoint(x, y);
       }
       pointer.targetX = x;
       pointer.targetY = y;
@@ -491,10 +501,10 @@ function Hero({ onContact }) {
       host.removeEventListener('pointermove', handlePointerMove);
       host.removeEventListener('pointerleave', handlePointerLeave);
       if (frame) window.cancelAnimationFrame(frame);
-      if (buffer) gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
+      if (buffer && gl) gl.deleteBuffer(buffer);
+      if (program && gl) gl.deleteProgram(program);
+      if (vertexShader && gl) gl.deleteShader(vertexShader);
+      if (fragmentShader && gl) gl.deleteShader(fragmentShader);
     };
   }, []);
 
