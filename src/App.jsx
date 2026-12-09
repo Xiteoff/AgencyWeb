@@ -150,8 +150,9 @@ function WatercolorCursor() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const hero = canvas?.closest('.hero');
     const ctx = canvas?.getContext('2d', { alpha: true });
-    if (!canvas || !ctx || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!canvas || !hero || !ctx || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
     let previous = null;
@@ -163,8 +164,8 @@ function WatercolorCursor() {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = hero.clientWidth;
+      height = hero.clientHeight;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = width + 'px';
@@ -188,8 +189,9 @@ function WatercolorCursor() {
     };
 
     const onMove = (event) => {
-      const x = event.clientX;
-      const y = event.clientY;
+      const bounds = hero.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
       if (!previous) {
         previous = { x, y };
         addBloom(x, y, 0);
@@ -271,13 +273,13 @@ function WatercolorCursor() {
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('pointermove', onMove, { passive: true });
+    hero.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     raf = window.requestAnimationFrame(render);
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onMove);
+      hero.removeEventListener('pointermove', onMove);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
@@ -288,6 +290,7 @@ function WatercolorCursor() {
 function Hero({ onContact }) {
   return (
     <section className="hero" id="top">
+      <WatercolorCursor />
       <div className="hero-photo">
         <img src={images.hero} alt="" aria-hidden="true" fetchPriority="high" />
         <div className="hero-photo-overlay" />
@@ -681,7 +684,6 @@ export default function App() {
 
   return (
     <>
-      <WatercolorCursor />
       <Header onContact={openContact} onFaq={openFaq} themePreference={themePreference} onThemeChange={changeTheme} />
       <main>
         <Hero onContact={openContact} />
