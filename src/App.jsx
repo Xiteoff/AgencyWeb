@@ -173,7 +173,7 @@ function Hero({ onContact }) {
 
     const fragmentSource = `
       precision highp float;
-      #define TRAIL_CAPACITY 32
+      #define TRAIL_CAPACITY 20
 
       uniform vec2 uResolution;
       uniform float uTime;
@@ -203,7 +203,7 @@ function Hero({ onContact }) {
         float value = 0.0;
         float amplitude = 0.5;
         mat2 rotation = mat2(1.6, -1.2, 1.2, 1.6);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
           value += noise2(p) * amplitude;
           p = rotation * p;
           amplitude *= 0.5;
@@ -296,7 +296,7 @@ function Hero({ onContact }) {
         }
 
         // A second, slower undertow gives the trail a multi-colour liquid edge.
-        float colorVeil = fbm(warped * 3.8 + vec2(-time * 0.33, time * 0.26));
+        float colorVeil = ribbonNoise;
         float veilStrength = smoothstep(0.48, 0.76, colorVeil) * density * 0.12;
         pigment += palette(colorVeil * 0.92 + uTime * 0.004) * veilStrength;
         density += veilStrength;
@@ -361,7 +361,7 @@ function Hero({ onContact }) {
       initialized: false,
     };
     const trail = [];
-    const maxTrail = 32;
+    const maxTrail = 20;
     let width = 0;
     let height = 0;
     let frame = 0;
@@ -371,7 +371,7 @@ function Hero({ onContact }) {
 
     const resize = () => {
       const bounds = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.1);
+      const dpr = Math.min(window.devicePixelRatio || 1, 0.95);
       width = Math.max(1, bounds.width);
       height = Math.max(1, bounds.height);
       canvas.width = Math.round(width * dpr);
@@ -405,7 +405,7 @@ function Hero({ onContact }) {
         const distance = Math.hypot(pointer.x - oldX, pointer.y - oldY);
         pointerMoving = distance > 0.35;
         if (distance > 0.7) {
-          const steps = Math.min(4, Math.max(1, Math.ceil(distance / 7)));
+          const steps = Math.min(4, Math.max(1, Math.ceil(distance / 9)));
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
             addTrailPoint(oldX + (pointer.x - oldX) * t, oldY + (pointer.y - oldY) * t);
