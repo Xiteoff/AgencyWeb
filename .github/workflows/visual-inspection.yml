@@ -184,9 +184,11 @@ jobs:
           const cursorTrailPixels = await cursorCanvas.evaluate(canvas => {
             const context = canvas.getContext('2d');
             if (!context) return 0;
-            const width = Math.min(canvas.width, 420);
-            const height = Math.min(canvas.height, 240);
-            const pixels = context.getImageData(0, 0, width, height).data;
+            const left = Math.floor(canvas.width * 0.34);
+            const top = Math.floor(canvas.height * 0.28);
+            const width = canvas.width - left;
+            const height = canvas.height - top;
+            const pixels = context.getImageData(left, top, width, height).data;
             let visible = 0;
             for (let i = 3; i < pixels.length; i += 4) {
               if (pixels[i] > 4) visible += 1;
