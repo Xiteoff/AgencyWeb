@@ -125,11 +125,190 @@ function SectionHeading({ number, title, text, action, actionLabel = 'Все у�
 }
 
 function Hero({ onContact }) {
+  const flowCanvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = flowCanvasRef.current;
+    const host = canvas?.parentElement;
+    const context = canvas?.getContext('2d', { alpha: true });
+    if (!canvas || !host || !context) return undefined;
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
+    if (reducedMotion || coarsePointer) return undefined;
+
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let lastFrame = 0;
+    let lastPoint = null;
+    let points = [];
+    let pointer = { x: 0, y: 0, active: false };
+
+    const resize = () => {
+      const bounds = host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+      width = bounds.width;
+      height = bounds.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const getPalette = () => {
+      const light = document.documentElement.dataset.theme === 'light';
+      return light
+        ? {
+            glow: 'rgba(126, 78, 165, .095)',
+            mid: 'rgba(139, 91, 174, .18)',
+            bright: 'rgba(112, 69, 151, .27)',
+            pearl: 'rgba(246, 232, 220, .36)',
+            spot: 'rgba(145, 98, 178, .10)',
+          }
+        : {
+            glow: 'rgba(151, 111, 190, .11)',
+            mid: 'rgba(178, 143, 211, .2)',
+            bright: 'rgba(197, 167, 224, .28)',
+            pearl: 'rgba(229, 210, 238, .23)',
+            spot: 'rgba(159, 111, 201, .11)',
+          };
+    };
+
+    const draw = (time) => {
+      const delta = lastFrame ? Math.min(time - lastFrame, 34) : 16;
+      lastFrame = time;
+      context.clearRect(0, 0, width, height);
+
+      points = points.filter((point) => point.life > 0.015);
+      points.forEach((point) => { point.life -= delta * 0.00043; });
+
+      if (points.length > 1) {
+        const palette = getPalette();
+        const first = points[0];
+        const last = points[points.length - 1];
+        const gradient = context.createLinearGradient(first.x, first.y, last.x, last.y);
+        gradient.addColorStop(0, palette.glow);
+        gradient.addColorStop(.52, palette.mid);
+        gradient.addColorStop(1, palette.bright);
+
+        context.save();
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+
+        const strokePath = (offset, lineWidth, stroke, blur = 0) => {
+          context.beginPath();
+          points.forEach((point, index) => {
+            const previous = points[Math.max(0, index - 1)];
+            const next = points[Math.min(points.length - 1, index + 1)];
+            const dx = next.x - previous.x;
+            const dy = next.y - previous.y;
+            const length = Math.hypot(dx, dy) || 1;
+            const normalX = -dy / length;
+            const normalY = dx / length;
+            const spread = offset * (0.45 + point.life * 0.55);
+            const x = point.x + normalX * spread;
+            const y = point.y + normalY * spread;
+            if (index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          context.globalAlpha = Math.max(.08, points.reduce((sum, point) => sum + point.life, 0) / points.length);
+          context.strokeStyle = stroke;
+          context.lineWidth = lineWidth;
+          context.shadowBlur = blur;
+          context.shadowColor = palette.glow;
+          context.stroke();
+        };
+
+        strokePath(0, 27, palette.glow, 27);
+        strokePath(0, 9, gradient, 13);
+        strokePath(0, 2.1, palette.pearl, 5);
+        strokePath(7, 2.8, palette.mid, 9);
+        strokePath(-6, 1.5, palette.bright, 7);
+        context.restore();
+      }
+
+      if (pointer.active && points.length) {
+        const palette = getPalette();
+        const last = points[points.length - 1];
+        const radius = 72 * Math.max(.1, last.life);
+        const spot = context.createRadialGradient(last.x, last.y, 0, last.x, last.y, radius);
+        spot.addColorStop(0, palette.spot);
+        spot.addColorStop(1, 'rgba(0,0,0,0)');
+        context.fillStyle = spot;
+        context.beginPath();
+        context.arc(last.x, last.y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      if (points.length > 1 || pointer.active) {
+        frame = window.requestAnimationFrame(draw);
+      } else {
+        frame = 0;
+        lastFrame = 0;
+      }
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(draw);
+    };
+
+    const handlePointerMove = (event) => {
+      if (event.pointerType === 'touch') return;
+      const bounds = host.getBoundingClientRect();
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
+      if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
+
+      pointer = { x, y, active: true };
+      if (lastPoint) {
+        const dx = x - lastPoint.x;
+        const dy = y - lastPoint.y;
+        const distance = Math.hypot(dx, dy);
+        const steps = Math.min(12, Math.max(1, Math.ceil(distance / 9)));
+        for (let step = 1; step <= steps; step += 1) {
+          const progress = step / steps;
+          points.push({
+            x: lastPoint.x + dx * progress,
+            y: lastPoint.y + dy * progress,
+            life: 1,
+          });
+        }
+      } else {
+        points.push({ x, y, life: 1 });
+      }
+      lastPoint = { x, y };
+      if (points.length > 145) points.splice(0, points.length - 145);
+      schedule();
+    };
+
+    const handlePointerLeave = () => {
+      pointer.active = false;
+      lastPoint = null;
+      schedule();
+    };
+
+    resize();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    observer?.observe(host);
+    window.addEventListener('resize', resize, { passive: true });
+    host.addEventListener('pointermove', handlePointerMove, { passive: true });
+    host.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', resize);
+      host.removeEventListener('pointermove', handlePointerMove);
+      host.removeEventListener('pointerleave', handlePointerLeave);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <section className="hero" id="top">
       <div className="hero-photo">
         <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
         <div className="hero-photo-overlay" />
+        <canvas ref={flowCanvasRef} className="hero-cursor-flow" aria-hidden="true" />
         <div className="hero-tech-grid" aria-hidden="true" />
         <div className="hero-circuit-lines" aria-hidden="true">
           <span className="circuit-trace circuit-trace-one" />
