@@ -151,174 +151,297 @@ function Hero({ onContact }) {
   useEffect(() => {
     const canvas = flowCanvasRef.current;
     const host = canvas?.closest('.hero');
-    const context = canvas?.getContext('2d', { alpha: true });
-    if (!canvas || !host || !context) return undefined;
+    const gl = canvas?.getContext('webgl', {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'low-power',
+    });
+    if (!canvas || !host || !gl) return undefined;
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
 
+    const vertexSource = `
+      attribute vec2 aPosition;
+      void main() {
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+      }
+    `;
+
+    const fragmentSource = `
+      precision highp float;
+      #define TRAIL_CAPACITY 24
+
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform float uHasPointer;
+      uniform int uTrailCount;
+      uniform vec2 uMouse;
+      uniform vec4 uTrail[TRAIL_CAPACITY];
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm(vec2 p) {
+        float value = 0.0;
+        float amplitude = 0.5;
+        mat2 rotation = mat2(1.6, -1.2, 1.2, 1.6);
+        for (int i = 0; i < 4; i++) {
+          value += noise2(p) * amplitude;
+          p = rotation * p;
+          amplitude *= 0.5;
+        }
+        return value;
+      }
+
+      vec3 palette(float value) {
+        float t = fract(value) * 5.0;
+        vec3 a = vec3(0.47, 0.30, 0.66); // violet
+        vec3 b = vec3(0.68, 0.52, 0.78); // lilac
+        vec3 c = vec3(0.73, 0.49, 0.59); // dusty rose
+        vec3 d = vec3(0.74, 0.61, 0.47); // muted sand
+        vec3 e = vec3(0.88, 0.82, 0.77); // pearl beige
+        if (t < 1.0) return mix(a, b, smoothstep(0.0, 1.0, t));
+        if (t < 2.0) return mix(b, c, smoothstep(1.0, 2.0, t));
+        if (t < 3.0) return mix(c, d, smoothstep(2.0, 3.0, t));
+        if (t < 4.0) return mix(d, e, smoothstep(3.0, 4.0, t));
+        return mix(e, a, smoothstep(4.0, 5.0, t));
+      }
+
+      float segmentDistance(vec2 p, vec2 a, vec2 b, out float along) {
+        vec2 ab = b - a;
+        float lengthSquared = max(dot(ab, ab), 0.00001);
+        along = clamp(dot(p - a, ab) / lengthSquared, 0.0, 1.0);
+        return length(p - (a + ab * along));
+      }
+
+      void main() {
+        vec2 p = (gl_FragCoord.xy - 0.5 * uResolution) / max(uResolution.y, 1.0);
+        float time = uTime * 0.12;
+
+        // Slowly moving domain warp makes the pigment edge roll and fold
+        // instead of looking like a geometrically perfect cursor line.
+        vec2 flow;
+        flow.x = fbm(p * 2.4 + vec2(time * 0.46, -time * 0.23));
+        flow.y = fbm(p * 2.4 + vec2(7.7 - time * 0.27, 3.1 + time * 0.37));
+        vec2 warped = p + (flow - 0.5) * 0.075;
+        warped += vec2(
+          sin(p.y * 8.0 + time * 1.4),
+          cos(p.x * 7.0 - time * 1.1)
+        ) * 0.008;
+
+        vec3 pigment = vec3(0.0);
+        float density = 0.0;
+
+        for (int i = 0; i < TRAIL_CAPACITY - 1; i++) {
+          if (i < uTrailCount - 1) {
+            vec4 current = uTrail[i];
+            vec4 previous = uTrail[i + 1];
+            float along = 0.0;
+            float distanceToPath = segmentDistance(warped, current.xy, previous.xy, along);
+            float age = mix(current.z, previous.z, along);
+            float ageFade = 1.0 - smoothstep(1.0, 2.65, age);
+
+            float edgeNoise = fbm(warped * 8.0 + vec2(time * 0.7, -time * 0.55));
+            float width = 0.052 + edgeNoise * 0.023;
+            width *= 0.78 + 0.22 * sin(along * 5.4 + float(i) * 0.37);
+
+            float body = 1.0 - smoothstep(width * 0.34, width * 1.28, distanceToPath);
+            float bloom = 1.0 - smoothstep(width * 0.7, width * 3.8, distanceToPath);
+            float feather = 1.0 - smoothstep(width * 1.8, width * 6.2, distanceToPath);
+
+            float strength = ageFade * (body * 0.48 + bloom * 0.31 + feather * 0.09);
+            float tintPhase = fract(float(i) * 0.083 + along * 0.13 + uTime * 0.008);
+            vec3 tint = palette(tintPhase);
+
+            // Very subtle, shifting color veins inside the fluid body.
+            float vein = 0.88 + 0.12 * sin(
+              along * 13.0 + edgeNoise * 7.0 + uTime * 0.018
+            );
+            pigment += tint * strength * vein;
+            density += strength;
+          }
+        }
+
+        // A broad, soft plume around the pointer merges into the trailing
+        // ribbon, so the color behaves like liquid rather than dots.
+        if (uHasPointer > 0.5 && uTrailCount > 0) {
+          float headNoise = fbm(warped * 6.0 + vec2(time * 0.9, -time * 0.72));
+          float headDistance = length(warped - uMouse + (flow - 0.5) * 0.08);
+          float headRadius = 0.20 + headNoise * 0.055;
+          float head = 1.0 - smoothstep(0.015, headRadius, headDistance);
+          float outer = 1.0 - smoothstep(headRadius * 0.65, headRadius * 2.5, headDistance);
+          float headStrength = head * 0.32 + outer * 0.16;
+          vec3 headTint = palette(0.54 + headNoise * 0.21 + uTime * 0.006);
+          pigment += headTint * headStrength;
+          density += headStrength;
+        }
+
+        // A second, slower undertow gives the trail a multi-colour liquid edge.
+        float colorVeil = fbm(warped * 3.8 + vec2(-time * 0.33, time * 0.26));
+        float veilStrength = smoothstep(0.48, 0.76, colorVeil) * density * 0.12;
+        pigment += palette(colorVeil * 0.92 + uTime * 0.004) * veilStrength;
+        density += veilStrength;
+
+        float alpha = clamp(1.0 - exp(-density * 1.42), 0.0, 0.42);
+        vec3 color = pigment / max(density, 0.0001);
+        gl_FragColor = vec4(color, alpha);
+      }
+    `;
+
+    const compileShader = (type, source) => {
+      const shader = gl.createShader(type);
+      if (!shader) return null;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('EVOL fluid shader:', gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+      }
+      return shader;
+    };
+
+    const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
+    const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
+    if (!vertexShader || !fragmentShader) return undefined;
+
+    const program = gl.createProgram();
+    if (!program) return undefined;
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error('EVOL fluid program:', gl.getProgramInfoLog(program));
+      return undefined;
+    }
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1, 1, -1, -1, 1, 1, 1,
+    ]), gl.STATIC_DRAW);
+
+    gl.useProgram(program);
+    const positionLocation = gl.getAttribLocation(program, 'aPosition');
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+    const resolutionLocation = gl.getUniformLocation(program, 'uResolution');
+    const timeLocation = gl.getUniformLocation(program, 'uTime');
+    const pointerLocation = gl.getUniformLocation(program, 'uMouse');
+    const activeLocation = gl.getUniformLocation(program, 'uHasPointer');
+    const trailCountLocation = gl.getUniformLocation(program, 'uTrailCount');
+    const trailLocation = gl.getUniformLocation(program, 'uTrail[0]');
+
+    const pointer = {
+      x: 0,
+      y: 0,
+      targetX: 0,
+      targetY: 0,
+      active: false,
+      initialized: false,
+    };
+    const trail = [];
+    const maxTrail = 24;
     let width = 0;
     let height = 0;
     let frame = 0;
     let lastFrame = 0;
-    let lastPoint = null;
-    let washes = [];
-    const pointer = {
-      x: 0, y: 0,
-      targetX: 0, targetY: 0,
-      initialized: false,
-      active: false,
-    };
+    let elapsed = 0;
+    let pointerHasMoved = false;
 
     const resize = () => {
       const bounds = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = bounds.width;
-      height = bounds.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      width = Math.max(1, bounds.width);
+      height = Math.max(1, bounds.height);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    const palette = () => {
-      const light = document.documentElement.dataset.theme === 'light';
-      return light
-        ? {
-            plum: 'rgba(125, 80, 164, .105)',
-            lilac: 'rgba(160, 122, 190, .095)',
-            rose: 'rgba(184, 137, 147, .075)',
-            sand: 'rgba(196, 166, 132, .09)',
-            edge: 'rgba(111, 71, 147, .065)',
-            pearl: 'rgba(250, 241, 228, .24)',
-            mode: 'multiply',
-          }
-        : {
-            plum: 'rgba(142, 103, 180, .14)',
-            lilac: 'rgba(177, 143, 204, .115)',
-            rose: 'rgba(166, 116, 144, .08)',
-            sand: 'rgba(177, 147, 125, .07)',
-            edge: 'rgba(190, 155, 221, .075)',
-            pearl: 'rgba(231, 213, 239, .13)',
-            mode: 'screen',
-          };
+    const addTrailPoint = (x, y) => {
+      const point = {
+        x: (x - width * 0.5) / height,
+        y: (height * 0.5 - y) / height,
+        age: 0,
+      };
+      trail.unshift(point);
+      if (trail.length > maxTrail) trail.length = maxTrail;
     };
 
-    const makeWash = (x, y, scale = 1) => {
-      const radius = (122 + Math.random() * 76) * scale;
-      const shape = Array.from({ length: 18 }, (_, index) => {
-        const angle = (Math.PI * 2 * index) / 18;
-        const irregularity = .86 + Math.random() * .28;
-        return { angle, radius: radius * irregularity };
-      });
-      washes.push({
-        x, y,
-        radius,
-        scaleX: 1.02 + Math.random() * .42,
-        scaleY: .82 + Math.random() * .38,
-        rotation: (Math.random() - .5) * .5,
-        shape,
-        color: Math.random() > .78 ? 'rose' : Math.random() > .61 ? 'sand' : Math.random() > .4 ? 'lilac' : 'plum',
-        life: 1,
-        driftX: (Math.random() - .5) * 9,
-        driftY: (Math.random() - .5) * 9,
-      });
-    };
+    const render = (timestamp) => {
+      const delta = lastFrame ? Math.min(timestamp - lastFrame, 32) : 16;
+      lastFrame = timestamp;
+      elapsed += delta * 0.001;
 
-    const drawWash = (wash, colors) => {
-      const radius = wash.radius * (1 + (1 - wash.life) * .16);
-      context.save();
-      context.translate(wash.x + wash.driftX * (1 - wash.life), wash.y + wash.driftY * (1 - wash.life));
-      context.rotate(wash.rotation);
-      context.scale(wash.scaleX, wash.scaleY);
-
-      const gradient = context.createRadialGradient(0, 0, radius * .03, 0, 0, radius);
-      gradient.addColorStop(0, colors[wash.color]);
-      gradient.addColorStop(.38, colors[wash.color]);
-      gradient.addColorStop(.73, colors.edge);
-      gradient.addColorStop(.91, colors.pearl);
-      gradient.addColorStop(1, 'rgba(0,0,0,0)');
-
-      context.beginPath();
-      wash.shape.forEach((point, index) => {
-        const next = wash.shape[(index + 1) % wash.shape.length];
-        const px = Math.cos(point.angle) * point.radius;
-        const py = Math.sin(point.angle) * point.radius;
-        const nx = Math.cos(next.angle) * next.radius;
-        const ny = Math.sin(next.angle) * next.radius;
-        const midX = (px + nx) / 2;
-        const midY = (py + ny) / 2;
-        if (index === 0) context.moveTo(midX, midY);
-        context.quadraticCurveTo(px, py, midX, midY);
-      });
-      context.closePath();
-
-      context.globalAlpha = wash.life * .82;
-      context.fillStyle = gradient;
-      context.shadowColor = colors[wash.color];
-      context.shadowBlur = 34;
-      context.fill();
-
-      context.globalAlpha = wash.life * .3;
-      const inner = context.createRadialGradient(-radius * .13, -radius * .1, 0, 0, 0, radius * .64);
-      inner.addColorStop(0, colors[wash.color]);
-      inner.addColorStop(.62, colors.edge);
-      inner.addColorStop(1, 'rgba(0,0,0,0)');
-      context.fillStyle = inner;
-      context.fill();
-      context.restore();
-    };
-
-    const draw = (time) => {
-      const delta = lastFrame ? Math.min(time - lastFrame, 32) : 16;
-      lastFrame = time;
-      context.clearRect(0, 0, width, height);
-
-      // Ease toward the actual pointer position instead of stamping a new
-      // random shape for every raw mouse event. This removes visible jitter.
       let pointerMoving = false;
       if (pointer.active && pointer.initialized) {
-        const easing = 1 - Math.pow(.82, delta / 16.67);
+        const easing = 1 - Math.exp(-delta / 115);
+        const oldX = pointer.x;
+        const oldY = pointer.y;
         pointer.x += (pointer.targetX - pointer.x) * easing;
         pointer.y += (pointer.targetY - pointer.y) * easing;
-        const remaining = Math.hypot(pointer.targetX - pointer.x, pointer.targetY - pointer.y);
-        pointerMoving = remaining > .7;
 
-        if (!lastPoint) {
-          makeWash(pointer.x, pointer.y, 1.12);
-          lastPoint = { x: pointer.x, y: pointer.y };
-        } else {
-          const distance = Math.hypot(pointer.x - lastPoint.x, pointer.y - lastPoint.y);
-          const spacing = 42;
-          if (distance >= spacing) {
-            const count = Math.min(4, Math.floor(distance / spacing));
-            for (let index = 1; index <= count; index += 1) {
-              const progress = index / count;
-              const x = lastPoint.x + (pointer.x - lastPoint.x) * progress;
-              const y = lastPoint.y + (pointer.y - lastPoint.y) * progress;
-              makeWash(x, y, .94 + Math.random() * .2);
-              if (index === count && distance > spacing * 1.8) {
-                makeWash(x + 24, y - 18, .66);
-              }
-            }
-            lastPoint = { x: pointer.x, y: pointer.y };
+        const distance = Math.hypot(pointer.x - oldX, pointer.y - oldY);
+        pointerMoving = distance > 0.35;
+        if (distance > 0.7) {
+          const steps = Math.min(4, Math.max(1, Math.ceil(distance / 7)));
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            addTrailPoint(oldX + (pointer.x - oldX) * t, oldY + (pointer.y - oldY) * t);
           }
+          pointerHasMoved = true;
         }
       }
 
-      washes.forEach((wash) => { wash.life -= delta * .0002; });
-      washes = washes.filter((wash) => wash.life > .015);
-      if (washes.length > 36) washes.splice(0, washes.length - 36);
+      trail.forEach((point) => { point.age += delta * 0.001; });
+      while (trail.length && trail[trail.length - 1].age > 2.65) trail.pop();
 
-      if (washes.length) {
-        const colors = palette();
-        context.save();
-        context.globalCompositeOperation = colors.mode;
-        washes.forEach((wash) => drawWash(wash, colors));
-        context.restore();
-      }
+      const trailUniforms = new Float32Array(maxTrail * 4);
+      trail.forEach((point, index) => {
+        const offset = index * 4;
+        trailUniforms[offset] = point.x;
+        trailUniforms[offset + 1] = point.y;
+        trailUniforms[offset + 2] = point.age;
+        trailUniforms[offset + 3] = 1;
+      });
 
-      if (washes.length || pointerMoving) {
-        frame = window.requestAnimationFrame(draw);
+      gl.useProgram(program);
+      gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+      gl.uniform1f(timeLocation, elapsed);
+      gl.uniform2f(
+        pointerLocation,
+        (pointer.x - width * 0.5) / height,
+        (height * 0.5 - pointer.y) / height
+      );
+      gl.uniform1f(activeLocation, pointer.active && pointerHasMoved ? 1 : 0);
+      gl.uniform1i(trailCountLocation, trail.length);
+      gl.uniform4fv(trailLocation, trailUniforms);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      if (trail.length || pointerMoving) {
+        frame = window.requestAnimationFrame(render);
       } else {
         frame = 0;
         lastFrame = 0;
@@ -326,7 +449,7 @@ function Hero({ onContact }) {
     };
 
     const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(draw);
+      if (!frame) frame = window.requestAnimationFrame(render);
     };
 
     const handlePointerMove = (event) => {
@@ -335,21 +458,22 @@ function Hero({ onContact }) {
       const y = event.clientY - bounds.top;
       if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
 
-      if (!pointer.active || !pointer.initialized) {
+      if (!pointer.initialized) {
         pointer.x = x;
         pointer.y = y;
+        pointer.targetX = x;
+        pointer.targetY = y;
         pointer.initialized = true;
-        lastPoint = null;
       }
       pointer.targetX = x;
       pointer.targetY = y;
       pointer.active = true;
+      pointerHasMoved = true;
       schedule();
     };
 
     const handlePointerLeave = () => {
       pointer.active = false;
-      lastPoint = null;
       schedule();
     };
 
@@ -366,6 +490,10 @@ function Hero({ onContact }) {
       host.removeEventListener('pointermove', handlePointerMove);
       host.removeEventListener('pointerleave', handlePointerLeave);
       if (frame) window.cancelAnimationFrame(frame);
+      if (buffer) gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
     };
   }, []);
 
