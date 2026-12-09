@@ -408,23 +408,30 @@ function Hero({ onContact }) {
           <span className="circuit-trace circuit-trace-two" />
           <span className="circuit-trace circuit-trace-three" />
         </div>
-        <div className="growth-visual" aria-hidden="true">
-          <div className="sun-aura" /><div className="sun-rays sun-rays-wide" /><div className="sun-rays sun-rays-fine" />
-          <div className="tech-hud-ticks" /><div className="tech-hud-segments" />
-          <span className="tech-hud-crosshair tech-hud-crosshair-one" /><span className="tech-hud-crosshair tech-hud-crosshair-two" />
-          <div className="hud-satellite hud-satellite-one"><span /><i>01</i></div>
-          <div className="hud-satellite hud-satellite-two"><span /><i>02</i></div>
-          <div className="hud-data-panel hud-data-panel-top"><small>EVOL / SYSTEM 01</small><strong>STRATEGY</strong><i><b /></i></div>
-          <div className="hud-data-panel hud-data-panel-bottom"><small>GROWTH ENGINE</small><strong>DIGITAL / FLOW</strong><i><b /></i></div>
-          <div className="growth-orbit growth-orbit-outer"><span className="growth-node growth-node-one" /><span className="growth-node growth-node-two" /><span className="growth-node growth-node-three" /></div>
-          <div className="growth-orbit growth-orbit-inner"><span className="growth-node growth-node-four" /><span className="growth-node growth-node-five" /></div>
-          <div className="sun-core"><span className="core-glass-shine" /><span className="sun-core-symbol">↗</span><strong>EVOL</strong><small>GROWTH IN MOTION</small><span className="core-bottom-index">DIGITAL STUDIO · 2026</span></div>
-          <div className="growth-label growth-label-top"><i /> СТРАТЕГИЯ</div>
-          <div className="growth-label growth-label-bottom"><i /> DIGITAL-СИСТЕМЫ</div>
-        </div>
         <div className="hero-photo-note">Современные инструменты<br />для роста вашего бизнеса <span>↙</span></div>
       </div>
       <canvas ref={flowCanvasRef} className="hero-cursor-flow" aria-hidden="true" />
+      <div className="growth-visual growth-logo-visual" aria-hidden="true">
+        <div className="sun-aura" />
+        <div className="sun-rays sun-rays-wide" />
+        <div className="sun-rays sun-rays-fine" />
+        <div className="growth-orbit growth-orbit-outer">
+          <span className="growth-node growth-node-one" />
+          <span className="growth-node growth-node-two" />
+          <span className="growth-node growth-node-three" />
+        </div>
+        <div className="growth-orbit growth-orbit-inner">
+          <span className="growth-node growth-node-four" />
+          <span className="growth-node growth-node-five" />
+        </div>
+        <div className="sun-core">
+          <span className="core-glass-shine" />
+          <span className="sun-core-symbol">↗</span>
+          <strong>EVOL</strong>
+          <small>GROWTH IN MOTION</small>
+          <span className="core-bottom-index">DIGITAL STUDIO · 2026</span>
+        </div>
+      </div>
       <div className="container hero-container">
         <div className="hero-copy">
           <div className="breadcrumb">СТРАТЕГИЯ <i /> DIGITAL <i /> РЕЗУЛЬТАТ</div>
