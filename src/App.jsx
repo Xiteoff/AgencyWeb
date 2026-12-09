@@ -158,18 +158,20 @@ function Hero({ onContact }) {
       const light = document.documentElement.dataset.theme === 'light';
       return light
         ? {
-            glow: 'rgba(126, 78, 165, .095)',
-            mid: 'rgba(139, 91, 174, .18)',
-            bright: 'rgba(112, 69, 151, .27)',
-            pearl: 'rgba(246, 232, 220, .36)',
-            spot: 'rgba(145, 98, 178, .10)',
+            glow: 'rgba(126, 78, 165, .14)',
+            mid: 'rgba(139, 91, 174, .24)',
+            bright: 'rgba(112, 69, 151, .34)',
+            pearl: 'rgba(246, 232, 220, .48)',
+            bloom: 'rgba(142, 94, 177, .13)',
+            spot: 'rgba(145, 98, 178, .14)',
           }
         : {
-            glow: 'rgba(151, 111, 190, .11)',
-            mid: 'rgba(178, 143, 211, .2)',
-            bright: 'rgba(197, 167, 224, .28)',
-            pearl: 'rgba(229, 210, 238, .23)',
-            spot: 'rgba(159, 111, 201, .11)',
+            glow: 'rgba(151, 111, 190, .15)',
+            mid: 'rgba(178, 143, 211, .26)',
+            bright: 'rgba(197, 167, 224, .34)',
+            pearl: 'rgba(229, 210, 238, .32)',
+            bloom: 'rgba(160, 115, 199, .16)',
+            spot: 'rgba(159, 111, 201, .15)',
           };
     };
 
@@ -218,11 +220,26 @@ function Hero({ onContact }) {
           context.stroke();
         };
 
-        strokePath(0, 27, palette.glow, 27);
-        strokePath(0, 9, gradient, 13);
-        strokePath(0, 2.1, palette.pearl, 5);
-        strokePath(7, 2.8, palette.mid, 9);
-        strokePath(-6, 1.5, palette.bright, 7);
+        strokePath(0, 34, palette.glow, 34);
+        strokePath(0, 12, gradient, 17);
+        strokePath(0, 2.5, palette.pearl, 7);
+        strokePath(11, 3.3, palette.mid, 11);
+        strokePath(-10, 2.1, palette.bright, 9);
+
+        // Soft ink blooms make the trail feel like fluid pigment, not a cursor line.
+        points.forEach((point, index) => {
+          if (index % 5 !== 0) return;
+          const radius = 15 + point.life * 11;
+          const bloom = context.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius);
+          bloom.addColorStop(0, palette.bloom);
+          bloom.addColorStop(.52, palette.glow);
+          bloom.addColorStop(1, 'rgba(0,0,0,0)');
+          context.globalAlpha = point.life * .62;
+          context.fillStyle = bloom;
+          context.beginPath();
+          context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+          context.fill();
+        });
         context.restore();
       }
 
