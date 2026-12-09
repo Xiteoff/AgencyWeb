@@ -204,8 +204,6 @@ jobs:
             JSON.stringify({ cursorTrailPixels, pageErrors: cursorErrors }, null, 2)
           );
           console.log(`Cursor trail check: ${cursorTrailPixels} visible canvas pixels`);
-          await cursorContext.close();
-
           // Verify compact header behavior on desktop.
           await cursorPage.evaluate(() => window.scrollTo(0, 620));
           await cursorPage.waitForFunction(() => document.querySelector('.site-header')?.classList.contains('is-compact'));
@@ -223,6 +221,7 @@ jobs:
             JSON.stringify({ compactHeaderDesktop, headerExpandedAtTop, pageErrors: cursorErrors }, null, 2)
           );
           await cursorPage.close();
+          await cursorContext.close();
 
           // Repeat the compact-header and back-to-top interaction on a phone viewport.
           const mobileHeaderContext = await browser.newContext({
