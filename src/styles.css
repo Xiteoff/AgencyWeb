@@ -6137,3 +6137,34 @@ html[data-theme="light"] .hero-circuit-lines {
     animation: none !important;
   }
 }
+
+
+/* EVOL cursor fluid trails — subtle translucent ribbons that follow
+   mouse movement and dissolve smoothly behind the pointer. */
+.hero-photo { z-index: 2; }
+.hero-cursor-flow {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .9;
+  mix-blend-mode: screen;
+}
+html[data-theme="light"] .hero-cursor-flow {
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .hero-cursor-flow {
+  opacity: .68;
+  mix-blend-mode: screen;
+}
+@media (max-width: 760px) {
+  .hero-cursor-flow { opacity: .58; }
+  html[data-theme="light"] .hero-cursor-flow { opacity: .54; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cursor-flow { display: none !important; }
+}
