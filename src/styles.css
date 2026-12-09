@@ -6985,3 +6985,41 @@ html[data-theme="light"] .site-header.is-compact .brand-word { color: var(--ink)
   .button,
   .service-arrow { transition: none !important; }
 }
+
+
+/* Cursor-only liquid pigment on a truly monochrome hero surface. */
+.hero,
+.hero-photo {
+  background: #fff !important;
+}
+.hero-photo {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.hero-photo > img,
+.hero-photo-overlay,
+.hero::before,
+.hero::after,
+.hero-tech-grid,
+.hero-circuit-lines {
+  display: none !important;
+}
+.hero-cursor-flow {
+  z-index: 1 !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  filter: none !important;
+}
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .hero-photo {
+  background: #000 !important;
+}
+html[data-theme="light"] .hero,
+html[data-theme="light"] .hero-photo {
+  background: #fff !important;
+}
+html[data-theme="dark"] .hero-cursor-flow,
+html[data-theme="light"] .hero-cursor-flow {
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+}
