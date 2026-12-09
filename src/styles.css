@@ -6161,8 +6161,9 @@ html[data-theme="dark"] .hero-cursor-flow {
   opacity: .68;
   mix-blend-mode: screen;
 }
-@media (max-width: 760px), (pointer: coarse) {
-  .hero-cursor-flow { display: none; }
+@media (max-width: 760px) {
+  .hero-cursor-flow { opacity: .58; }
+  html[data-theme="light"] .hero-cursor-flow { opacity: .54; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-cursor-flow { display: none !important; }
