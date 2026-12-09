@@ -307,6 +307,7 @@ function Hero({ onContact }) {
 
       washes.forEach((wash) => { wash.life -= delta * .0002; });
       washes = washes.filter((wash) => wash.life > .015);
+      if (washes.length > 36) washes.splice(0, washes.length - 36);
 
       if (washes.length) {
         const colors = palette();
