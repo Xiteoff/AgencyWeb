@@ -6358,3 +6358,70 @@ html[data-theme="dark"] .hero-cursor-flow { mix-blend-mode: screen !important; o
 @media (prefers-reduced-motion: reduce) {
   .hero-cursor-flow { display: none !important; }
 }
+
+
+/* Restore the standalone EVOL holographic emblem on the right of the hero. */
+.growth-logo-visual {
+  display: grid !important;
+  position: absolute !important;
+  z-index: 2 !important;
+  top: 50% !important;
+  right: clamp(3%, 7vw, 11%) !important;
+  width: clamp(300px, 34vw, 470px) !important;
+  aspect-ratio: 1 !important;
+  place-items: center !important;
+  opacity: .94;
+  pointer-events: none !important;
+  transform: translateY(-50%) !important;
+  filter: drop-shadow(0 22px 48px rgba(89, 49, 128, .18));
+}
+.growth-logo-visual .sun-aura {
+  opacity: .82;
+  width: 76%;
+  height: 76%;
+}
+.growth-logo-visual .sun-rays {
+  opacity: .54;
+}
+.growth-logo-visual .growth-orbit-outer {
+  width: 96%;
+  height: 96%;
+}
+.growth-logo-visual .growth-orbit-inner {
+  width: 68%;
+  height: 68%;
+}
+.growth-logo-visual .sun-core {
+  width: 39%;
+  height: 39%;
+}
+.growth-logo-visual .growth-node {
+  width: 9px;
+  height: 9px;
+}
+html[data-theme="dark"] .growth-logo-visual {
+  opacity: .88;
+  filter: drop-shadow(0 22px 52px rgba(132, 81, 194, .24));
+}
+@media (max-width: 760px) {
+  .growth-logo-visual {
+    top: auto !important;
+    right: -3% !important;
+    bottom: -7% !important;
+    width: min(64vw, 270px) !important;
+    opacity: .58;
+    transform: none !important;
+  }
+  .growth-logo-visual .sun-core {
+    width: 42%;
+    height: 42%;
+  }
+}
+@media (max-width: 420px) {
+  .growth-logo-visual {
+    right: -7% !important;
+    bottom: -5% !important;
+    width: 220px !important;
+    opacity: .48;
+  }
+}
