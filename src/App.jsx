@@ -63,6 +63,18 @@ function Logo({ footer = false }) {
 function Header({ onContact, onFaq, themePreference, onThemeChange }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    const updateHeader = () => {
+      const nextCompact = window.scrollY > 150;
+      setCompact((current) => current === nextCompact ? current : nextCompact);
+      if (nextCompact) setMenuOpen(false);
+    };
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    return () => window.removeEventListener('scroll', updateHeader);
+  }, []);
 
   useEffect(() => {
     const targets = navigation
@@ -88,9 +100,18 @@ function Header({ onContact, onFaq, themePreference, onThemeChange }) {
   }, []);
 
   return (
-    <header className="site-header">
+    <header className={'site-header' + (compact ? ' is-compact' : '')}>
       <div className="container header-inner">
         <Logo />
+        <button
+          className="header-back-to-top"
+          type="button"
+          aria-label="Вернуться наверх"
+          title="Наверх"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
+        </button>
         <button className={'menu-toggle' + (menuOpen ? ' is-active' : '')} type="button" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
           <span /><span />
         </button>
@@ -141,12 +162,11 @@ function Hero({ onContact }) {
     let frame = 0;
     let lastFrame = 0;
     let lastPoint = null;
-    let points = [];
-    let pointer = { x: 0, y: 0, active: false };
+    let washes = [];
 
     const resize = () => {
       const bounds = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = bounds.width;
       height = bounds.height;
       canvas.width = Math.round(width * dpr);
@@ -154,25 +174,96 @@ function Hero({ onContact }) {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const getPalette = () => {
+    const palette = () => {
       const light = document.documentElement.dataset.theme === 'light';
       return light
         ? {
-            glow: 'rgba(126, 78, 165, .14)',
-            mid: 'rgba(139, 91, 174, .24)',
-            bright: 'rgba(112, 69, 151, .34)',
-            pearl: 'rgba(246, 232, 220, .48)',
-            bloom: 'rgba(142, 94, 177, .13)',
-            spot: 'rgba(145, 98, 178, .14)',
+            plum: 'rgba(125, 80, 164, .105)',
+            lilac: 'rgba(160, 122, 190, .095)',
+            rose: 'rgba(184, 137, 147, .075)',
+            sand: 'rgba(196, 166, 132, .09)',
+            edge: 'rgba(111, 71, 147, .065)',
+            pearl: 'rgba(250, 241, 228, .24)',
+            mode: 'multiply',
           }
         : {
-            glow: 'rgba(151, 111, 190, .15)',
-            mid: 'rgba(178, 143, 211, .26)',
-            bright: 'rgba(197, 167, 224, .34)',
-            pearl: 'rgba(229, 210, 238, .32)',
-            bloom: 'rgba(160, 115, 199, .16)',
-            spot: 'rgba(159, 111, 201, .15)',
+            plum: 'rgba(142, 103, 180, .14)',
+            lilac: 'rgba(177, 143, 204, .115)',
+            rose: 'rgba(166, 116, 144, .08)',
+            sand: 'rgba(177, 147, 125, .07)',
+            edge: 'rgba(190, 155, 221, .075)',
+            pearl: 'rgba(231, 213, 239, .13)',
+            mode: 'screen',
           };
+    };
+
+    const makeWash = (x, y, scale = 1) => {
+      const radius = (76 + Math.random() * 76) * scale;
+      const shape = Array.from({ length: 13 }, (_, index) => {
+        const angle = (Math.PI * 2 * index) / 13;
+        const irregularity = .78 + Math.random() * .42;
+        return { angle, radius: radius * irregularity };
+      });
+      washes.push({
+        x: x + (Math.random() - .5) * 28,
+        y: y + (Math.random() - .5) * 28,
+        radius,
+        scaleX: .72 + Math.random() * .66,
+        scaleY: .72 + Math.random() * .64,
+        rotation: (Math.random() - .5) * 1.2,
+        shape,
+        color: Math.random() > .76 ? 'rose' : Math.random() > .58 ? 'sand' : Math.random() > .42 ? 'lilac' : 'plum',
+        life: 1,
+        driftX: (Math.random() - .5) * 10,
+        driftY: (Math.random() - .5) * 10,
+      });
+    };
+
+    const drawWash = (wash, colors) => {
+      const radius = wash.radius * (1 + (1 - wash.life) * .17);
+      context.save();
+      context.translate(wash.x + wash.driftX * (1 - wash.life), wash.y + wash.driftY * (1 - wash.life));
+      context.rotate(wash.rotation);
+      context.scale(wash.scaleX, wash.scaleY);
+
+      const gradient = context.createRadialGradient(0, 0, radius * .08, 0, 0, radius);
+      gradient.addColorStop(0, colors[wash.color]);
+      gradient.addColorStop(.31, colors[wash.color]);
+      gradient.addColorStop(.62, colors.edge);
+      gradient.addColorStop(.84, colors.pearl);
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+      // Rounded, irregular perimeter gives each wash a pigment-like edge.
+      context.beginPath();
+      wash.shape.forEach((point, index) => {
+        const next = wash.shape[(index + 1) % wash.shape.length];
+        const px = Math.cos(point.angle) * point.radius;
+        const py = Math.sin(point.angle) * point.radius;
+        const nx = Math.cos(next.angle) * next.radius;
+        const ny = Math.sin(next.angle) * next.radius;
+        const midX = (px + nx) / 2;
+        const midY = (py + ny) / 2;
+        if (index === 0) context.moveTo(midX, midY);
+        context.quadraticCurveTo(px, py, midX, midY);
+      });
+      context.closePath();
+
+      context.globalAlpha = wash.life * .88;
+      context.fillStyle = gradient;
+      context.shadowColor = colors[wash.color];
+      context.shadowBlur = 30;
+      context.fill();
+
+      // A soft translucent second bloom creates layered watercolor pigment.
+      context.globalAlpha = wash.life * .35;
+      const inner = context.createRadialGradient(-radius * .16, -radius * .1, 0, 0, 0, radius * .68);
+      inner.addColorStop(0, colors[wash.color]);
+      inner.addColorStop(.58, colors.edge);
+      inner.addColorStop(1, 'rgba(0,0,0,0)');
+      context.fillStyle = inner;
+      context.fill();
+
+      context.restore();
     };
 
     const draw = (time) => {
@@ -180,83 +271,18 @@ function Hero({ onContact }) {
       lastFrame = time;
       context.clearRect(0, 0, width, height);
 
-      points = points.filter((point) => point.life > 0.015);
-      points.forEach((point) => { point.life -= delta * 0.00043; });
+      washes.forEach((wash) => { wash.life -= delta * .00024; });
+      washes = washes.filter((wash) => wash.life > .015);
 
-      if (points.length > 1) {
-        const palette = getPalette();
-        const first = points[0];
-        const last = points[points.length - 1];
-        const gradient = context.createLinearGradient(first.x, first.y, last.x, last.y);
-        gradient.addColorStop(0, palette.glow);
-        gradient.addColorStop(.52, palette.mid);
-        gradient.addColorStop(1, palette.bright);
-
+      if (washes.length) {
+        const colors = palette();
         context.save();
-        context.lineCap = 'round';
-        context.lineJoin = 'round';
-
-        const strokePath = (offset, lineWidth, stroke, blur = 0) => {
-          context.beginPath();
-          points.forEach((point, index) => {
-            const previous = points[Math.max(0, index - 1)];
-            const next = points[Math.min(points.length - 1, index + 1)];
-            const dx = next.x - previous.x;
-            const dy = next.y - previous.y;
-            const length = Math.hypot(dx, dy) || 1;
-            const normalX = -dy / length;
-            const normalY = dx / length;
-            const spread = offset * (0.45 + point.life * 0.55);
-            const x = point.x + normalX * spread;
-            const y = point.y + normalY * spread;
-            if (index === 0) context.moveTo(x, y);
-            else context.lineTo(x, y);
-          });
-          context.globalAlpha = Math.max(.08, points.reduce((sum, point) => sum + point.life, 0) / points.length);
-          context.strokeStyle = stroke;
-          context.lineWidth = lineWidth;
-          context.shadowBlur = blur;
-          context.shadowColor = palette.glow;
-          context.stroke();
-        };
-
-        strokePath(0, 34, palette.glow, 34);
-        strokePath(0, 12, gradient, 17);
-        strokePath(0, 2.5, palette.pearl, 7);
-        strokePath(11, 3.3, palette.mid, 11);
-        strokePath(-10, 2.1, palette.bright, 9);
-
-        // Soft ink blooms make the trail feel like fluid pigment, not a cursor line.
-        points.forEach((point, index) => {
-          if (index % 5 !== 0) return;
-          const radius = 15 + point.life * 11;
-          const bloom = context.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius);
-          bloom.addColorStop(0, palette.bloom);
-          bloom.addColorStop(.52, palette.glow);
-          bloom.addColorStop(1, 'rgba(0,0,0,0)');
-          context.globalAlpha = point.life * .62;
-          context.fillStyle = bloom;
-          context.beginPath();
-          context.arc(point.x, point.y, radius, 0, Math.PI * 2);
-          context.fill();
-        });
+        context.globalCompositeOperation = colors.mode;
+        washes.forEach((wash) => drawWash(wash, colors));
         context.restore();
       }
 
-      if (pointer.active && points.length) {
-        const palette = getPalette();
-        const last = points[points.length - 1];
-        const radius = 72 * Math.max(.1, last.life);
-        const spot = context.createRadialGradient(last.x, last.y, 0, last.x, last.y, radius);
-        spot.addColorStop(0, palette.spot);
-        spot.addColorStop(1, 'rgba(0,0,0,0)');
-        context.fillStyle = spot;
-        context.beginPath();
-        context.arc(last.x, last.y, radius, 0, Math.PI * 2);
-        context.fill();
-      }
-
-      if (points.length > 1) {
+      if (washes.length) {
         frame = window.requestAnimationFrame(draw);
       } else {
         frame = 0;
@@ -274,32 +300,30 @@ function Hero({ onContact }) {
       const y = event.clientY - bounds.top;
       if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
 
-      pointer = { x, y, active: true };
       if (lastPoint) {
         const dx = x - lastPoint.x;
         const dy = y - lastPoint.y;
         const distance = Math.hypot(dx, dy);
-        const steps = Math.min(12, Math.max(1, Math.ceil(distance / 9)));
+        const steps = Math.min(7, Math.max(1, Math.ceil(distance / 44)));
         for (let step = 1; step <= steps; step += 1) {
           const progress = step / steps;
-          points.push({
-            x: lastPoint.x + dx * progress,
-            y: lastPoint.y + dy * progress,
-            life: 1,
-          });
+          const px = lastPoint.x + dx * progress;
+          const py = lastPoint.y + dy * progress;
+          makeWash(px, py, .82 + Math.random() * .48);
+          if (step % 2 === 0) makeWash(px + (Math.random() - .5) * 46, py + (Math.random() - .5) * 42, .55);
         }
       } else {
-        points.push({ x, y, life: 1 });
+        makeWash(x, y, 1.05);
+        makeWash(x + 24, y - 18, .65);
       }
+
       lastPoint = { x, y };
-      if (points.length > 145) points.splice(0, points.length - 145);
+      if (washes.length > 42) washes.splice(0, washes.length - 42);
       schedule();
     };
 
     const handlePointerLeave = () => {
-      pointer.active = false;
       lastPoint = null;
-      schedule();
     };
 
     resize();
@@ -383,7 +407,6 @@ function Hero({ onContact }) {
     </section>
   );
 }
-
 function Services({ onContact }) {
   const serviceIcons = ['website', 'bot', 'ai', 'visual', 'text'];
   return (
