@@ -338,7 +338,7 @@ function Hero({ onContact }) {
       gl.viewport(0,0,canvas.width,canvas.height);
     };
     const addPoint = () => {
-      trail.unshift({x:(pointer.x-0.5),y:(pointer.y-0.5),age:0,hue:Math.random()});
+      trail.unshift({x:(pointer.x-0.5)*(width/height),y:(pointer.y-0.5),age:0,hue:Math.random()});
       if (trail.length>32) trail.length=32;
     };
     const onMove = (event) => {
