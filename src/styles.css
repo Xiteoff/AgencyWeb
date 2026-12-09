@@ -7008,7 +7008,7 @@ html[data-theme="light"] .site-header.is-compact .brand-word { color: var(--ink)
   z-index: 1 !important;
   opacity: 1 !important;
   mix-blend-mode: normal !important;
-  filter: none !important;
+  filter: drop-shadow(0 0 16px rgba(89, 72, 255, 0.22)) drop-shadow(0 0 34px rgba(0, 170, 255, 0.12)) !important;
 }
 html[data-theme="dark"] .hero,
 html[data-theme="dark"] .hero-photo {
