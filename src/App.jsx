@@ -379,7 +379,7 @@ function Hero({ onContact }) {
         trail: gl.getUniformLocation(program, 'uTrail[0]'),
       };
 
-      resize();
+      gl.viewport(0, 0, canvas.width, canvas.height);
       return true;
     };
 
