@@ -240,7 +240,7 @@ function Hero({ onContact }) {
         context.fill();
       }
 
-      if (points.length > 1 || pointer.active) {
+      if (points.length > 1) {
         frame = window.requestAnimationFrame(draw);
       } else {
         frame = 0;
