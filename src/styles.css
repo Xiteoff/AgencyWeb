@@ -6987,24 +6987,36 @@ html[data-theme="light"] .site-header.is-compact .brand-word { color: var(--ink)
 }
 
 
-/* The hero keeps its original image and composition; watercolor now spans the full page. */
-
-
-/* Watercolor cursor is confined to the first content block, beneath its text. */
+/* Continuous watercolor cursor layer across the complete page, always behind content. */
+.watercolor-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: .58;
+}
+.site-header,
+main,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+.hero,
+.section,
+.services-section,
+.cases-section,
+.process-review,
+.why-offer,
+.site-footer {
+  background: transparent !important;
+}
 .hero {
   position: relative;
-  isolation: isolate;
+  isolation: auto;
   overflow: hidden;
-}
-.watercolor-cursor-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: .62;
 }
 .hero-container,
 .growth-logo-visual {
@@ -7012,18 +7024,19 @@ html[data-theme="light"] .site-header.is-compact .brand-word { color: var(--ink)
   z-index: 2;
 }
 html[data-theme="dark"] .watercolor-cursor-layer {
-  opacity: .52;
+  opacity: .48;
   mix-blend-mode: screen;
 }
 html[data-theme="light"] .watercolor-cursor-layer {
+  opacity: .52;
   mix-blend-mode: multiply;
 }
 
 
-/* Keep the established monochrome hero while the watercolor layer spans the whole page. */
+/* Keep the established monochrome hero while allowing the page-wide watercolor to show through. */
 .hero,
 .hero-photo {
-  background: #fff !important;
+  background: transparent !important;
 }
 .hero-photo {
   opacity: 0 !important;
@@ -7038,10 +7051,12 @@ html[data-theme="light"] .watercolor-cursor-layer {
   display: none !important;
 }
 html[data-theme="dark"] .hero,
-html[data-theme="dark"] .hero-photo {
-  background: #000 !important;
-}
+html[data-theme="dark"] .hero-photo,
 html[data-theme="light"] .hero,
 html[data-theme="light"] .hero-photo {
-  background: #fff !important;
+  background: transparent !important;
 }
+html[data-theme="dark"] body { background: #000; }
+html[data-theme="light"] body { background: #fff; }
+.final-cta { background-color: transparent !important; }
+
