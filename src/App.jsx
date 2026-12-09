@@ -175,6 +175,7 @@ function Hero({ onContact }) {
       uniform vec2 uPointer;
       uniform float uPointerActive;
       uniform vec4 uTrail[32];
+      uniform vec2 uTrailMotion[32];
 
       float hash(vec2 p) {
         p = fract(p * vec2(123.34,456.21));
@@ -231,16 +232,23 @@ function Hero({ onContact }) {
         for(int i=0;i<32;i++) {
           vec4 sample=uTrail[i];
           if(sample.z>0.001) {
+            vec2 motion=uTrailMotion[i];
+            vec2 axis=normalize(motion+vec2(0.00001));
             vec2 delta=q-sample.xy;
             float age=sample.z;
-            float radius=0.17+age*0.035;
-            float warp=(fbm(delta*8.0+vec2(uTime*0.16,float(i)*0.7))-0.5)*0.045;
-            float distanceToBlob=length(delta)+warp;
-            float body=1.0-smoothstep(radius*0.72,radius*1.12,distanceToBlob);
-            float rim=exp(-pow((distanceToBlob-radius*0.82)/(radius*0.20),2.0));
-            float fade=1.0-smoothstep(2.0,3.8,age);
-            float strength=(body*0.88+rim*0.12)*fade;
-            vec3 ink=palette(sample.w+age*0.018);
+            float stretch=clamp(length(motion)*2.8,0.0,0.16);
+            float along=dot(delta,axis);
+            float across=dot(delta,vec2(-axis.y,axis.x));
+            float shapedDistance=length(vec2(along/(1.0+stretch),across*(1.0+stretch*0.7)));
+            float radius=0.145+age*0.045;
+            float warp=(fbm(delta*7.0+vec2(uTime*0.22+float(i)*0.7,-uTime*0.13))-0.5)*0.075;
+            float ripple=sin(along*19.0-across*8.0+uTime*1.3+float(i))*0.009;
+            float distanceToBlob=shapedDistance+warp+ripple;
+            float body=1.0-smoothstep(radius*0.58,radius*1.22,distanceToBlob);
+            float rim=exp(-pow((distanceToBlob-radius*0.78)/(radius*0.25),2.0));
+            float fade=1.0-smoothstep(1.5,4.6,age);
+            float strength=(body*0.9+rim*0.1)*fade;
+            vec3 ink=palette(sample.w+age*0.035+length(motion)*0.8);
             pigment+=ink*strength;
             weightSum+=strength;
             total+=strength;
@@ -290,10 +298,12 @@ function Hero({ onContact }) {
       pointer: gl.getUniformLocation(program,'uPointer'),
       active: gl.getUniformLocation(program,'uPointerActive'),
       trail: gl.getUniformLocation(program,'uTrail[0]'),
+      trailMotion: gl.getUniformLocation(program,'uTrailMotion[0]'),
     };
 
     let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
     let pointer = { x: 0.72, y: 0.5, tx: 0.72, ty: 0.5, active: false };
+    let lastInput = { x: 0.72, y: 0.5 };
     const trail = [];
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -302,34 +312,62 @@ function Hero({ onContact }) {
       canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
       gl.viewport(0,0,canvas.width,canvas.height);
     };
-    const addPoint = () => {
-      trail.unshift({x:(pointer.x-0.5)*(width/height),y:(pointer.y-0.5),age:0,hue:Math.random()});
+    const addPoint = (x, y, dx, dy, directionHue) => {
+      trail.unshift({
+        x:(x-0.5)*(width/height), y:y-0.5, age:0,
+        hue:(directionHue + Math.random()*0.13 + 1.0)%1,
+        vx:dx*(width/height)*1.8, vy:dy*1.8,
+      });
       if (trail.length>32) trail.length=32;
     };
     const onMove = (event) => {
       const rect = host.getBoundingClientRect();
       const nextX = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
       const nextY = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
-      const moved = Math.hypot(nextX-pointer.x,nextY-pointer.y);
-      // The cursor highlight is locked to the actual pointer position.
-      // Only the pigment samples behind it create the soft trailing motion.
-      pointer.x = nextX;
-      pointer.y = nextY;
+      const dx = nextX-lastInput.x;
+      const dy = nextY-lastInput.y;
+      const moved = Math.hypot(dx,dy);
       pointer.tx = nextX;
       pointer.ty = nextY;
       pointer.active = true;
-      if (moved > 0.00035) addPoint();
+      if (moved > 0.0002) {
+        const angle = Math.atan2(dy,dx);
+        const directionHue = ((angle/(Math.PI*2))+1)%1;
+        const steps = Math.max(1,Math.min(8,Math.ceil(moved/0.012)));
+        for(let step=0;step<steps;step++) {
+          const t=(step+1)/steps;
+          addPoint(lastInput.x+dx*t,lastInput.y+dy*t,dx/steps,dy/steps,directionHue);
+        }
+      }
+      lastInput.x = nextX;
+      lastInput.y = nextY;
     };
     const onLeave = () => { pointer.active = false; };
     const render = (now) => {
       const dt = last ? Math.min((now-last)/1000,0.04) : 0.016;
       last = now; elapsed += dt;
-      trail.forEach((point)=>{point.age+=dt;});
-      while(trail.length && trail[trail.length-1].age>5.0) trail.pop();
+      // Follow the pointer target with a little lag, like a viscous medium.
+      const follow = 1.0-Math.exp(-dt*5.2);
+      pointer.x += (pointer.tx-pointer.x)*follow;
+      pointer.y += (pointer.ty-pointer.y)*follow;
+      // Pigment keeps drifting after the pointer stops, then gradually settles.
+      trail.forEach((point)=>{
+        point.age+=dt;
+        const curlX=Math.sin(elapsed*1.15+point.y*8.0+point.hue*6.0)*0.012;
+        const curlY=Math.cos(elapsed*0.92+point.x*7.0+point.hue*5.0)*0.012;
+        point.x+=(point.vx+curlX)*dt;
+        point.y+=(point.vy+curlY)*dt;
+        const drag=Math.exp(-dt*(1.15+point.age*0.42));
+        point.vx*=drag;
+        point.vy*=drag;
+      });
+      while(trail.length && trail[trail.length-1].age>5.2) trail.pop();
       const data=new Float32Array(32*4);
+      const motion=new Float32Array(32*2);
       trail.forEach((point,i)=>{
-        const k=i*4;
+        const k=i*4, m=i*2;
         data[k]=point.x; data[k+1]=point.y; data[k+2]=point.age; data[k+3]=point.hue;
+        motion[m]=point.vx; motion[m+1]=point.vy;
       });
       gl.useProgram(program);
       gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
@@ -337,6 +375,7 @@ function Hero({ onContact }) {
       gl.uniform2f(uniforms.pointer,pointer.x,pointer.y);
       gl.uniform1f(uniforms.active,pointer.active?1.0:0.0);
       gl.uniform4fv(uniforms.trail,data);
+      gl.uniform2fv(uniforms.trailMotion,motion);
       gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       raf=window.requestAnimationFrame(render);
