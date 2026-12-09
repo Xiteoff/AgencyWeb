@@ -151,399 +151,257 @@ function Hero({ onContact }) {
   useEffect(() => {
     const canvas = flowCanvasRef.current;
     const host = canvas?.closest('.hero');
-    if (!canvas || !host) return undefined;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!canvas || !host || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
 
-    let gl = null;
-    let program = null;
-    let buffer = null;
-    let vertexShader = null;
-    let fragmentShader = null;
-    let uniforms = null;
-    let failed = false;
-
-    const pointer = {
-      x: 0, y: 0, targetX: 0, targetY: 0,
-      active: false, initialized: false,
-    };
-    const trail = [];
-    const maxTrail = 72;
-    let width = 1;
-    let height = 1;
-    let frame = 0;
-    let lastFrame = 0;
-    let elapsed = 0;
-    let pointerHasMoved = false;
+    const gl = canvas.getContext('webgl', {
+      alpha: true, antialias: false, depth: false, stencil: false,
+      premultipliedAlpha: false, powerPreference: 'high-performance',
+    });
+    if (!gl) return undefined;
 
     const vertexSource = `
       attribute vec2 aPosition;
-      void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }
+      varying vec2 vUv;
+      void main() {
+        vUv = aPosition * 0.5 + 0.5;
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+      }
     `;
-
     const fragmentSource = `
       precision highp float;
-      #define TRAIL_CAPACITY 72
+      varying vec2 vUv;
       uniform vec2 uResolution;
       uniform float uTime;
-      uniform float uHasPointer;
-      uniform int uTrailCount;
-      uniform vec2 uMouse;
-      uniform vec4 uTrail[TRAIL_CAPACITY];
+      uniform vec2 uPointer;
+      uniform float uPointerActive;
+      uniform vec4 uTrail[32];
 
-      float hash21(vec2 p) {
+      float hash(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
         p += dot(p, p + 45.32);
         return fract(p.x * p.y);
       }
-      float noise2(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
-        float a = hash21(i);
-        float b = hash21(i + vec2(1.0, 0.0));
-        float c = hash21(i + vec2(0.0, 1.0));
-        float d = hash21(i + vec2(1.0, 1.0));
-        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        return mix(mix(hash(i), hash(i + vec2(1.,0.)), f.x),
+                   mix(hash(i + vec2(0.,1.)), hash(i + vec2(1.,1.)), f.x), f.y);
       }
       float fbm(vec2 p) {
-        float value = 0.0;
-        float amplitude = 0.5;
-        mat2 rotation = mat2(1.6, -1.2, 1.2, 1.6);
-        for (int i = 0; i < 3; i++) {
-          value += noise2(p) * amplitude;
-          p = rotation * p;
-          amplitude *= 0.5;
+        float v = 0.0, a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += noise(p) * a;
+          p = mat2(1.6,-1.2,1.2,1.6) * p + 0.17;
+          a *= 0.5;
         }
-        return value;
+        return v;
       }
-      vec3 palette(float value) {
-        float t = fract(value) * 6.0;
-        vec3 a = vec3(0.08, 0.78, 0.76);
-        vec3 b = vec3(0.20, 0.43, 0.96);
-        vec3 c = vec3(0.55, 0.30, 0.92);
-        vec3 d = vec3(0.96, 0.29, 0.63);
-        vec3 e = vec3(1.00, 0.48, 0.30);
-        vec3 f = vec3(0.98, 0.78, 0.32);
-        if (t < 1.0) return mix(a, b, smoothstep(0.0, 1.0, t));
-        if (t < 2.0) return mix(b, c, smoothstep(1.0, 2.0, t));
-        if (t < 3.0) return mix(c, d, smoothstep(2.0, 3.0, t));
-        if (t < 4.0) return mix(d, e, smoothstep(3.0, 4.0, t));
-        if (t < 5.0) return mix(e, f, smoothstep(4.0, 5.0, t));
-        return mix(f, a, smoothstep(5.0, 6.0, t));
-      }
-      float segmentDistance(vec2 p, vec2 a, vec2 b, out float along) {
-        vec2 ab = b - a;
-        float lengthSquared = max(dot(ab, ab), 0.00001);
-        along = clamp(dot(p - a, ab) / lengthSquared, 0.0, 1.0);
-        return length(p - (a + ab * along));
+      vec3 neon(float t) {
+        vec3 a = vec3(0.20,0.12,0.95);
+        vec3 b = vec3(0.02,0.55,1.00);
+        vec3 c = vec3(0.55,0.20,1.00);
+        vec3 d = vec3(1.00,0.12,0.62);
+        vec3 e = vec3(0.15,0.78,1.00);
+        t = fract(t);
+        if (t < 0.2) return mix(a,b,smoothstep(0.0,0.2,t));
+        if (t < 0.4) return mix(b,e,smoothstep(0.2,0.4,t));
+        if (t < 0.65) return mix(e,c,smoothstep(0.4,0.65,t));
+        if (t < 0.82) return mix(c,d,smoothstep(0.65,0.82,t));
+        return mix(d,a,smoothstep(0.82,1.0,t));
       }
       void main() {
-        vec2 p = (gl_FragCoord.xy - 0.5 * uResolution) / max(uResolution.y, 1.0);
-        float time = uTime * 0.12;
-        vec2 flow;
-        flow.x = fbm(p * 2.4 + vec2(time * 0.46, -time * 0.23));
-        flow.y = fbm(p * 2.4 + vec2(7.7 - time * 0.27, 3.1 + time * 0.37));
-        vec2 warped = p + (flow - 0.5) * 0.075;
-        warped += vec2(
-          sin(p.y * 8.0 + time * 1.4),
-          cos(p.x * 7.0 - time * 1.1)
-        ) * 0.008;
+        vec2 uv = vUv;
+        vec2 p = (uv - 0.5) * vec2(uResolution.x / max(uResolution.y,1.0), 1.0);
+        float t = uTime * 0.13;
+        vec2 pointer = (uPointer - 0.5) * vec2(uResolution.x / max(uResolution.y,1.0), 1.0);
+        float influence = uPointerActive;
+        vec2 curl = vec2(fbm(p*2.2 + vec2(t,-t*.7)), fbm(p*2.2 + vec2(7.1,t*.8))) - 0.5;
+        vec2 q = p + curl * 0.15;
 
+        float field = 0.0;
         vec3 pigment = vec3(0.0);
-        float density = 0.0;
-        float ribbonNoise = fbm(warped * 8.0 + vec2(time * 0.7, -time * 0.55));
+        float weights = 0.0;
 
-        // Each few brush samples leaves a wet bloom, like a drop hitting soaked paper.
-        // Their expanding tide rings overlap and push differently coloured pigment together.
-        for (int i = 0; i < TRAIL_CAPACITY; i++) {
-          if (i < uTrailCount && mod(float(i), 4.0) < 0.5) {
-            vec4 drop = uTrail[i];
-            float dropAge = drop.z;
-            float dropLife = 1.0 - smoothstep(0.35, 5.0, dropAge);
-            float dropNoise = fbm(warped * 13.0 + vec2(float(i) * 2.17, time * 0.11));
-            vec2 radial = warped - drop.xy;
-            float angle = atan(radial.y, radial.x);
-            float radius = length(radial);
-            float spread = 0.055 + dropAge * 0.035;
-            float edgeWarp = (fbm(vec2(cos(angle), sin(angle)) * 3.0 + drop.xy * 8.0) - 0.5) * 0.14;
-            float irregularRadius = radius / max(spread, 0.001) + edgeWarp;
-            float cloud = 1.0 - smoothstep(0.18, 1.8 + dropNoise * 0.5, irregularRadius);
-            float darkRim = exp(-pow((irregularRadius - 0.92) * 7.0, 2.0));
-            float wetEdge = exp(-pow((irregularRadius - 1.08) * 15.0, 2.0));
-            float innerPool = exp(-irregularRadius * irregularRadius * 2.8);
-            float satellite = 1.0 - smoothstep(0.0, 0.12, abs(irregularRadius - (1.22 + 0.12 * sin(angle * 5.0 + float(i)))));
-            float dropStrength = dropLife * (cloud * 0.11 + darkRim * 0.18 + innerPool * 0.12 + satellite * 0.026 + wetEdge * 0.045);
-            float hue = float(i) * 0.091 + dropNoise * 0.14 + dropAge * 0.018;
-            pigment += palette(hue) * dropStrength;
-            density += dropStrength;
+        // Large slow-moving gel masses enter from the edges, leaving the headline area open.
+        for (int i = 0; i < 5; i++) {
+          float fi = float(i);
+          float phase = t * (0.65 + fi*0.07) + fi*2.17;
+          vec2 center = vec2(
+            cos(phase*0.73 + fi*1.7) * (0.67 + 0.05*sin(phase)),
+            sin(phase*0.91 + fi*2.1) * 0.48
+          );
+          center.x += (i < 2 ? -0.75 : 0.75);
+          center += curl * 0.12;
+          vec2 delta = q - center;
+          float radius = 0.22 + 0.08*sin(phase*1.3);
+          float blob = exp(-dot(delta,delta)/(radius*radius));
+          float edge = smoothstep(0.02,0.95,blob);
+          float hue = 0.54 + fi*0.17 + sin(phase)*0.07;
+          pigment += neon(hue) * edge;
+          weights += edge;
+          field += blob;
+        }
+
+        // Cursor pulls the nearest gel into a soft, inertial teardrop.
+        vec2 toPointer = q - pointer;
+        float pointerDist = length(toPointer);
+        float pull = exp(-pointerDist*pointerDist*5.0) * influence;
+        vec2 stretched = q - toPointer * pull * 0.72;
+        float cursorLobe = exp(-dot(stretched-pointer,stretched-pointer)/0.075);
+        pigment += neon(0.78 + curl.x*0.3 + uTime*0.012) * cursorLobe * 0.9;
+        weights += cursorLobe * 0.9;
+
+        // Pigment wake: older samples expand, warp and dissolve into the surrounding gel.
+        for (int i = 0; i < 32; i++) {
+          vec4 sample = uTrail[i];
+          if (sample.z > 0.001) {
+            vec2 delta = q - sample.xy;
+            float age = sample.z;
+            float radius = 0.035 + age*0.032;
+            float distortion = fbm(delta*18.0 + vec2(t*2.0,float(i))) * 0.025;
+            float d = length(delta) + distortion;
+            float blob = exp(-(d*d)/(radius*radius));
+            float rim = exp(-pow((d-radius*0.82)/(radius*0.19),2.0));
+            float fade = 1.0 - smoothstep(1.8,5.0,age);
+            float strength = (blob*0.75 + rim*0.24) * fade;
+            pigment += neon(sample.w + age*0.025 + curl.y*0.12) * strength;
+            weights += strength;
           }
         }
 
-        for (int i = 0; i < TRAIL_CAPACITY - 1; i++) {
-          if (i < uTrailCount - 1) {
-            vec4 current = uTrail[i];
-            vec4 previous = uTrail[i + 1];
-            float along = 0.0;
-            float distanceToPath = segmentDistance(warped, current.xy, previous.xy, along);
-            float age = mix(current.z, previous.z, along);
-            float ageFade = 1.0 - smoothstep(0.8, 5.2, age);
-            float width = 0.042 + ribbonNoise * 0.042;
-            width *= 0.78 + 0.22 * sin(along * 5.4 + float(i) * 0.37);
+        float noiseFlow = fbm(q*5.0 + vec2(t*1.7,-t));
+        float shimmer = smoothstep(0.58,0.9,noiseFlow) * min(weights,1.0);
+        pigment += neon(noiseFlow + t*0.06) * shimmer * 0.22;
+        weights += shimmer*0.22;
 
-            float body = 1.0 - smoothstep(width * 0.34, width * 1.28, distanceToPath);
-            float bloom = 1.0 - smoothstep(width * 0.7, width * 3.8, distanceToPath);
-            float feather = 1.0 - smoothstep(width * 1.8, width * 6.2, distanceToPath);
-            float granulation = 0.58 + 0.42 * noise2(warped * 92.0 + vec2(float(i) * 7.1));
-            float tide = exp(-pow((distanceToPath / max(width, 0.001) - 0.9) * 4.0, 2.0));
-            float strength = ageFade * granulation * (body * 0.34 + bloom * 0.36 + feather * 0.19 + tide * 0.11);
-            float tintPhase = fract(float(i) * 0.091 + along * 0.24 + age * 0.026 + ribbonNoise * 0.11);
-            vec3 tint = palette(tintPhase);
-            float vein = 0.88 + 0.12 * sin(along * 13.0 + ribbonNoise * 7.0 + uTime * 0.018);
-            pigment += tint * strength * vein;
-            density += strength;
-          }
-        }
+        vec3 color = pigment / max(weights,0.0001);
+        float mass = 1.0 - exp(-weights*1.35);
+        float glow = exp(-abs(field-0.42)*3.2) * 0.16;
 
-        if (uHasPointer > 0.5 && uTrailCount > 0) {
-          float headNoise = fbm(warped * 6.0 + vec2(time * 0.9, -time * 0.72));
-          float headDistance = length(warped - uMouse + (flow - 0.5) * 0.08);
-          float headRadius = 0.105 + headNoise * 0.035;
-          float head = 1.0 - smoothstep(0.015, headRadius, headDistance);
-          float outer = 1.0 - smoothstep(headRadius * 0.65, headRadius * 2.5, headDistance);
-          float headStrength = head * 0.24 + outer * 0.13;
-          vec3 headTint = palette(0.54 + headNoise * 0.21 + uTime * 0.006);
-          pigment += headTint * headStrength;
-          density += headStrength;
-        }
-
-        float colorVeil = ribbonNoise;
-        float veilStrength = smoothstep(0.48, 0.76, colorVeil) * density * 0.12;
-        pigment += palette(colorVeil * 0.92 + uTime * 0.004) * veilStrength;
-        density += veilStrength;
-
-        float alpha = clamp(1.0 - exp(-density * 1.75), 0.0, 0.52);
-        vec3 color = pigment / max(density, 0.0001);
-        gl_FragColor = vec4(color, alpha);
+        // Keep a calm, bright elliptical island behind the title and call to action.
+        vec2 safe = (uv - vec2(0.38,0.49)) / vec2(0.36,0.43);
+        float clearZone = 1.0 - smoothstep(0.68,1.18,length(safe));
+        float visibility = 1.0 - clearZone*0.96;
+        float alpha = clamp((mass*0.58 + glow) * visibility,0.0,0.72);
+        color = mix(color, vec3(0.93,0.89,1.0), 0.12 + clearZone*0.72);
+        gl_FragColor = vec4(color,alpha);
       }
     `;
 
+    const compile = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('EVOL liquid background shader:', gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+      }
+      return shader;
+    };
+    const vs = compile(gl.VERTEX_SHADER, vertexSource);
+    const fs = compile(gl.FRAGMENT_SHADER, fragmentSource);
+    if (!vs || !fs) return undefined;
+    const program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error('EVOL liquid background program:', gl.getProgramInfoLog(program));
+      gl.deleteProgram(program); gl.deleteShader(vs); gl.deleteShader(fs);
+      return undefined;
+    }
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    gl.useProgram(program);
+    const position = gl.getAttribLocation(program,'aPosition');
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+    const uniforms = {
+      resolution: gl.getUniformLocation(program,'uResolution'),
+      time: gl.getUniformLocation(program,'uTime'),
+      pointer: gl.getUniformLocation(program,'uPointer'),
+      active: gl.getUniformLocation(program,'uPointerActive'),
+      trail: gl.getUniformLocation(program,'uTrail[0]'),
+    };
+
+    let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
+    let pointer = { x: 0.72, y: 0.5, tx: 0.72, ty: 0.5, active: false };
+    const trail = [];
     const resize = () => {
-      const bounds = host.getBoundingClientRect();
-      width = Math.max(1, bounds.width);
-      height = Math.max(1, bounds.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, 0.95);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+      const rect = host.getBoundingClientRect();
+      width = Math.max(1,rect.width); height = Math.max(1,rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1 : 1.35);
+      canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
+      gl.viewport(0,0,canvas.width,canvas.height);
     };
-
-    const initializeFluid = () => {
-      if (gl) return true;
-      if (failed) return false;
-
-      gl = canvas.getContext('webgl', {
-        alpha: true,
-        antialias: false,
-        depth: false,
-        stencil: false,
-        premultipliedAlpha: false,
-        preserveDrawingBuffer: true,
-        powerPreference: 'low-power',
-      });
-      if (!gl) {
-        failed = true;
-        return false;
-      }
-
-      const compileShader = (type, source) => {
-        const shader = gl.createShader(type);
-        if (!shader) return null;
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-          console.error('EVOL fluid shader:', gl.getShaderInfoLog(shader));
-          gl.deleteShader(shader);
-          return null;
-        }
-        return shader;
-      };
-
-      vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
-      fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
-      if (!vertexShader || !fragmentShader) {
-        failed = true;
-        return false;
-      }
-
-      program = gl.createProgram();
-      if (!program) {
-        failed = true;
-        return false;
-      }
-      gl.attachShader(program, vertexShader);
-      gl.attachShader(program, fragmentShader);
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        console.error('EVOL fluid program:', gl.getProgramInfoLog(program));
-        failed = true;
-        return false;
-      }
-
-      buffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-        -1, -1, 1, -1, -1, 1, 1, 1,
-      ]), gl.STATIC_DRAW);
-
-      gl.useProgram(program);
-      const positionLocation = gl.getAttribLocation(program, 'aPosition');
-      gl.enableVertexAttribArray(positionLocation);
-      gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-
-      uniforms = {
-        resolution: gl.getUniformLocation(program, 'uResolution'),
-        time: gl.getUniformLocation(program, 'uTime'),
-        pointer: gl.getUniformLocation(program, 'uMouse'),
-        active: gl.getUniformLocation(program, 'uHasPointer'),
-        trailCount: gl.getUniformLocation(program, 'uTrailCount'),
-        trail: gl.getUniformLocation(program, 'uTrail[0]'),
-      };
-
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      return true;
+    const addPoint = () => {
+      trail.unshift({x:(pointer.x-0.5),y:(pointer.y-0.5),age:0,hue:Math.random()});
+      if (trail.length>32) trail.length=32;
     };
-
-    const addTrailPoint = (x, y) => {
-      trail.unshift({
-        x: (x - width * 0.5) / height,
-        y: (height * 0.5 - y) / height,
-        age: 0,
-      });
-      if (trail.length > maxTrail) trail.length = maxTrail;
-    };
-
-    const render = (timestamp) => {
-      if (!gl || !program || !uniforms) {
-        frame = 0;
-        return;
-      }
-
-      const delta = lastFrame ? Math.min(timestamp - lastFrame, 32) : 16;
-      lastFrame = timestamp;
-      elapsed += delta * 0.001;
-
-      let pointerMoving = false;
-      if (pointer.active && pointer.initialized) {
-        const easing = 1 - Math.exp(-delta / 78);
-        const oldX = pointer.x;
-        const oldY = pointer.y;
-        pointer.x += (pointer.targetX - pointer.x) * easing;
-        pointer.y += (pointer.targetY - pointer.y) * easing;
-
-        const distance = Math.hypot(pointer.x - oldX, pointer.y - oldY);
-        pointerMoving = distance > 0.35;
-        if (distance > 0.22) {
-          const steps = Math.min(8, Math.max(1, Math.ceil(distance / 5.0)));
-          for (let i = 1; i <= steps; i++) {
-            const t = i / steps;
-            addTrailPoint(oldX + (pointer.x - oldX) * t, oldY + (pointer.y - oldY) * t);
-          }
-          pointerHasMoved = true;
-        }
-      }
-
-      trail.forEach((point) => { point.age += delta * 0.001; });
-      while (trail.length && trail[trail.length - 1].age > 5.2) trail.pop();
-
-      const trailUniforms = new Float32Array(maxTrail * 4);
-      trail.forEach((point, index) => {
-        const offset = index * 4;
-        trailUniforms[offset] = point.x;
-        trailUniforms[offset + 1] = point.y;
-        trailUniforms[offset + 2] = point.age;
-        trailUniforms[offset + 3] = 1;
-      });
-
-      gl.useProgram(program);
-      gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
-      gl.uniform1f(uniforms.time, elapsed);
-      gl.uniform2f(
-        uniforms.pointer,
-        (pointer.x - width * 0.5) / height,
-        (height * 0.5 - pointer.y) / height
-      );
-      gl.uniform1f(uniforms.active, pointer.active && pointerHasMoved ? 1 : 0);
-      gl.uniform1i(uniforms.trailCount, trail.length);
-      gl.uniform4fv(uniforms.trail, trailUniforms);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-      if (trail.length || pointerMoving) {
-        frame = window.requestAnimationFrame(render);
-      } else {
-        frame = 0;
-        lastFrame = 0;
-      }
-    };
-
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(render);
-    };
-
-    const handlePointerMove = (event) => {
-      const bounds = host.getBoundingClientRect();
-      const x = event.clientX - bounds.left;
-      const y = event.clientY - bounds.top;
-      if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) return;
-
-      if (!pointer.initialized) {
-        if (!initializeFluid()) return;
-        pointer.x = x;
-        pointer.y = y;
-        pointer.targetX = x;
-        pointer.targetY = y;
-        pointer.initialized = true;
-        addTrailPoint(x, y);
-      }
-      pointer.targetX = x;
-      pointer.targetY = y;
+    const onMove = (event) => {
+      const rect = host.getBoundingClientRect();
+      pointer.tx = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+      pointer.ty = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
       pointer.active = true;
-      pointerHasMoved = true;
-      schedule();
     };
-
-    const handlePointerLeave = () => {
-      pointer.active = false;
-      schedule();
+    const onLeave = () => { pointer.active = false; };
+    const render = (now) => {
+      const dt = last ? Math.min((now-last)/1000,0.04) : 0.016;
+      last = now; elapsed += dt;
+      const oldX=pointer.x, oldY=pointer.y;
+      const ease=1-Math.exp(-dt*5.2);
+      pointer.x += (pointer.tx-pointer.x)*ease;
+      pointer.y += (pointer.ty-pointer.y)*ease;
+      const moved=Math.hypot(pointer.x-oldX,pointer.y-oldY);
+      if (moved>0.0008) addPoint();
+      trail.forEach((point)=>{point.age+=dt;});
+      while(trail.length && trail[trail.length-1].age>5.0) trail.pop();
+      const data=new Float32Array(32*4);
+      trail.forEach((point,i)=>{
+        const k=i*4;
+        data[k]=point.x; data[k+1]=point.y; data[k+2]=point.age; data[k+3]=point.hue;
+      });
+      gl.useProgram(program);
+      gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
+      gl.uniform1f(uniforms.time,elapsed);
+      gl.uniform2f(uniforms.pointer,pointer.x,pointer.y);
+      gl.uniform1f(uniforms.active,pointer.active?1.0:0.0);
+      gl.uniform4fv(uniforms.trail,data);
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      raf=window.requestAnimationFrame(render);
     };
-
+    const onVisibility = () => {
+      if (document.hidden) { if(raf) window.cancelAnimationFrame(raf); raf=0; last=0; }
+      else if (!raf) raf=window.requestAnimationFrame(render);
+    };
     resize();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    const observer = typeof ResizeObserver!=='undefined' ? new ResizeObserver(resize) : null;
     observer?.observe(host);
-    window.addEventListener('resize', resize, { passive: true });
-    host.addEventListener('pointermove', handlePointerMove, { passive: true });
-    host.addEventListener('pointerleave', handlePointerLeave, { passive: true });
-
+    window.addEventListener('resize',resize,{passive:true});
+    host.addEventListener('pointermove',onMove,{passive:true});
+    host.addEventListener('pointerleave',onLeave,{passive:true});
+    document.addEventListener('visibilitychange',onVisibility);
+    raf=window.requestAnimationFrame(render);
     return () => {
+      if(raf) window.cancelAnimationFrame(raf);
       observer?.disconnect();
-      window.removeEventListener('resize', resize);
-      host.removeEventListener('pointermove', handlePointerMove);
-      host.removeEventListener('pointerleave', handlePointerLeave);
-      if (frame) window.cancelAnimationFrame(frame);
-      if (buffer && gl) gl.deleteBuffer(buffer);
-      if (program && gl) gl.deleteProgram(program);
-      if (vertexShader && gl) gl.deleteShader(vertexShader);
-      if (fragmentShader && gl) gl.deleteShader(fragmentShader);
+      window.removeEventListener('resize',resize);
+      host.removeEventListener('pointermove',onMove);
+      host.removeEventListener('pointerleave',onLeave);
+      document.removeEventListener('visibilitychange',onVisibility);
+      gl.deleteBuffer(buffer); gl.deleteProgram(program); gl.deleteShader(vs); gl.deleteShader(fs);
     };
   }, []);
 
   return (
     <section className="hero" id="top">
       <div className="hero-photo">
-        <img src={images.hero} alt="Рабочее место с ноутбуком и цифровыми инструментами" fetchPriority="high" />
+        <img src={images.hero} alt="" aria-hidden="true" fetchPriority="high" />
         <div className="hero-photo-overlay" />
-        <canvas ref={flowCanvasRef} className="hero-cursor-flow" aria-hidden="true" />
         <div className="hero-tech-grid" aria-hidden="true" />
         <div className="hero-circuit-lines" aria-hidden="true">
           <span className="circuit-trace circuit-trace-one" />
@@ -551,39 +409,22 @@ function Hero({ onContact }) {
           <span className="circuit-trace circuit-trace-three" />
         </div>
         <div className="growth-visual" aria-hidden="true">
-          <div className="sun-aura" />
-          <div className="sun-rays sun-rays-wide" />
-          <div className="sun-rays sun-rays-fine" />
-          <div className="tech-hud-ticks" />
-          <div className="tech-hud-segments" />
-          <span className="tech-hud-crosshair tech-hud-crosshair-one" />
-          <span className="tech-hud-crosshair tech-hud-crosshair-two" />
+          <div className="sun-aura" /><div className="sun-rays sun-rays-wide" /><div className="sun-rays sun-rays-fine" />
+          <div className="tech-hud-ticks" /><div className="tech-hud-segments" />
+          <span className="tech-hud-crosshair tech-hud-crosshair-one" /><span className="tech-hud-crosshair tech-hud-crosshair-two" />
           <div className="hud-satellite hud-satellite-one"><span /><i>01</i></div>
           <div className="hud-satellite hud-satellite-two"><span /><i>02</i></div>
           <div className="hud-data-panel hud-data-panel-top"><small>EVOL / SYSTEM 01</small><strong>STRATEGY</strong><i><b /></i></div>
           <div className="hud-data-panel hud-data-panel-bottom"><small>GROWTH ENGINE</small><strong>DIGITAL / FLOW</strong><i><b /></i></div>
-          <div className="growth-orbit growth-orbit-outer">
-            <span className="growth-node growth-node-one" />
-            <span className="growth-node growth-node-two" />
-            <span className="growth-node growth-node-three" />
-          </div>
-          <div className="growth-orbit growth-orbit-inner">
-            <span className="growth-node growth-node-four" />
-            <span className="growth-node growth-node-five" />
-          </div>
-          <div className="sun-core">
-            <span className="core-glass-shine" />
-            <span className="sun-core-symbol">↗</span>
-            <strong>EVOL</strong>
-            <small>GROWTH IN MOTION</small>
-            <span className="core-bottom-index">DIGITAL STUDIO · 2026</span>
-          </div>
+          <div className="growth-orbit growth-orbit-outer"><span className="growth-node growth-node-one" /><span className="growth-node growth-node-two" /><span className="growth-node growth-node-three" /></div>
+          <div className="growth-orbit growth-orbit-inner"><span className="growth-node growth-node-four" /><span className="growth-node growth-node-five" /></div>
+          <div className="sun-core"><span className="core-glass-shine" /><span className="sun-core-symbol">↗</span><strong>EVOL</strong><small>GROWTH IN MOTION</small><span className="core-bottom-index">DIGITAL STUDIO · 2026</span></div>
           <div className="growth-label growth-label-top"><i /> СТРАТЕГИЯ</div>
           <div className="growth-label growth-label-bottom"><i /> DIGITAL-СИСТЕМЫ</div>
         </div>
         <div className="hero-photo-note">Современные инструменты<br />для роста вашего бизнеса <span>↙</span></div>
       </div>
-
+      <canvas ref={flowCanvasRef} className="hero-cursor-flow" aria-hidden="true" />
       <div className="container hero-container">
         <div className="hero-copy">
           <div className="breadcrumb">СТРАТЕГИЯ <i /> DIGITAL <i /> РЕЗУЛЬТАТ</div>
