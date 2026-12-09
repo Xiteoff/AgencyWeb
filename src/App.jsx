@@ -174,6 +174,7 @@ function Hero({ onContact }) {
       uniform float uTime;
       uniform vec2 uPointer;
       uniform float uPointerActive;
+      uniform float uDarkTheme;
       uniform vec4 uTrail[32];
 
       float hash(vec2 p) {
@@ -278,12 +279,14 @@ function Hero({ onContact }) {
         float mass = 1.0 - exp(-weights*1.35);
         float glow = exp(-abs(field-0.42)*3.2) * 0.16;
 
-        // Keep a calm, bright elliptical island behind the title and call to action.
-        vec2 safe = (uv - vec2(0.38,0.49)) / vec2(0.36,0.43);
-        float clearZone = 1.0 - smoothstep(0.68,1.18,length(safe));
-        float visibility = 1.0 - clearZone*0.96;
-        float alpha = clamp((mass*0.58 + glow) * visibility,0.0,0.72);
-        color = mix(color, vec3(0.93,0.89,1.0), 0.12 + clearZone*0.72);
+        // A very small quiet pocket directly under the copy; the liquid field
+        // now reaches almost all the way to the headline without a white halo.
+        vec2 safe = (uv - vec2(0.34,0.49)) / vec2(0.13,0.22);
+        float clearZone = 1.0 - smoothstep(0.48,0.92,length(safe));
+        float visibility = 1.0 - clearZone*0.88;
+        float alpha = clamp((mass*0.62 + glow) * visibility,0.0,0.76);
+        vec3 surfaceTone = mix(vec3(0.94,0.91,0.98), vec3(0.075,0.055,0.105), uDarkTheme);
+        color = mix(color, surfaceTone, 0.035 + clearZone*0.22);
         gl_FragColor = vec4(color,alpha);
       }
     `;
@@ -324,6 +327,7 @@ function Hero({ onContact }) {
       time: gl.getUniformLocation(program,'uTime'),
       pointer: gl.getUniformLocation(program,'uPointer'),
       active: gl.getUniformLocation(program,'uPointerActive'),
+      darkTheme: gl.getUniformLocation(program,'uDarkTheme'),
       trail: gl.getUniformLocation(program,'uTrail[0]'),
     };
 
@@ -369,6 +373,7 @@ function Hero({ onContact }) {
       gl.uniform1f(uniforms.time,elapsed);
       gl.uniform2f(uniforms.pointer,pointer.x,pointer.y);
       gl.uniform1f(uniforms.active,pointer.active?1.0:0.0);
+      gl.uniform1f(uniforms.darkTheme,document.documentElement.dataset.theme === 'dark' ? 1.0 : 0.0);
       gl.uniform4fv(uniforms.trail,data);
       gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
