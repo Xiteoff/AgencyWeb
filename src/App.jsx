@@ -236,17 +236,17 @@ function Hero({ onContact }) {
             vec2 axis=normalize(motion+vec2(0.00001));
             vec2 delta=q-sample.xy;
             float age=sample.z;
-            float stretch=clamp(length(motion)*3.8,0.0,0.34);
+            float stretch=clamp(length(motion)*4.2,0.0,0.42);
             float along=dot(delta,axis);
             float across=dot(delta,vec2(-axis.y,axis.x));
             float shapedDistance=length(vec2(along/(1.0+stretch),across*(1.0+stretch*0.7)));
-            float radius=0.205+0.028*sin(float(i)*1.7+sample.w*8.0)+age*0.018;
-            float warp=(fbm(delta*4.8+vec2(uTime*0.12+float(i)*0.41,-uTime*0.09))-0.5)*0.052;
-            float ripple=sin(along*11.0-across*6.0+uTime*0.8+float(i)*0.7)*0.006;
+            float radius=0.235+0.025*sin(float(i)*1.31+sample.w*7.0)+age*0.012;
+            float warp=(fbm(delta*4.2+vec2(uTime*0.10+float(i)*0.31,-uTime*0.075))-0.5)*0.065;
+            float ripple=sin(along*9.0-across*5.0+uTime*0.65+float(i))*0.008;
             float distanceToBlob=shapedDistance+warp+ripple;
-            float body=1.0-smoothstep(radius*0.58,radius*1.22,distanceToBlob);
+            float body=1.0-smoothstep(radius*0.48,radius*1.48,distanceToBlob);
             float rim=exp(-pow((distanceToBlob-radius*0.78)/(radius*0.25),2.0));
-            float fade=1.0-smoothstep(1.5,4.6,age);
+            float fade=1.0-smoothstep(1.8,4.9,age);
             float strength=(body*0.94+rim*0.06)*fade;
             vec3 ink=palette(sample.w+age*0.018+length(motion)*0.42);
             vec2 normal=normalize(delta+vec2(0.00001));
@@ -263,10 +263,13 @@ function Hero({ onContact }) {
         }
 
         vec3 color=pigment/max(weightSum,0.0001);
-        float alpha=smoothstep(0.015,0.72,total)*0.96;
+        float alpha=smoothstep(0.012,0.66,total)*0.97;
         float gelLight=pow(max(0.0,1.0-length(flow)*2.4),2.0);
-        color=color*0.78+color*0.22*gelLight;
-        color+=vec3(0.42,0.55,1.0)*smoothstep(0.42,0.92,total)*0.12;
+        float softRim=exp(-pow((total-0.42)*2.4,2.0));
+        float shimmer=0.5+0.5*sin(p.x*8.0-p.y*5.0+uTime*0.55);
+        color=color*(0.68+0.22*gelLight+0.045*shimmer);
+        color+=color*softRim*0.24;
+        color+=vec3(0.55,0.66,1.0)*smoothstep(0.30,0.85,total)*0.10;
         gl_FragColor=vec4(color,alpha);
       }
     `;
