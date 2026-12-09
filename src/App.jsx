@@ -181,7 +181,7 @@ function WatercolorCursor() {
         driftX: (Math.random() - 0.5) * 7,
         driftY: (Math.random() - 0.5) * 7,
         age: 0,
-        life: 3.4 + Math.random() * 1.2,
+        life: 6.2 + Math.random() * 2.0,
         strength: 0.095 + Math.random() * 0.045,
       });
       if (blooms.length > 54) blooms.shift();
@@ -233,8 +233,8 @@ function WatercolorCursor() {
       for (let i = blooms.length - 1; i >= 0; i--) {
         const bloom = blooms[i];
         bloom.age += dt;
-        bloom.x += bloom.driftX * dt;
-        bloom.y += bloom.driftY * dt;
+        bloom.x += (bloom.driftX + Math.sin(elapsed * 0.42 + bloom.rotation) * 1.8) * dt;
+        bloom.y += (bloom.driftY + Math.cos(elapsed * 0.36 + bloom.rotation) * 1.8) * dt;
         const progress = bloom.age / bloom.life;
         if (progress >= 1) {
           blooms.splice(i, 1);
@@ -244,7 +244,9 @@ function WatercolorCursor() {
         const fadeOut = Math.pow(1 - progress, 1.25);
         const pulse = 0.94 + Math.sin(elapsed * 0.8 + bloom.rotation) * 0.06;
         const alpha = bloom.strength * fadeIn * fadeOut * pulse;
-        const r = bloom.radius * (0.82 + progress * 0.38);
+        const spread = 0.72 + Math.pow(progress, 0.72) * 0.92;
+        const breathing = 1 + Math.sin(elapsed * 0.55 + bloom.rotation) * 0.025;
+        const r = bloom.radius * spread * breathing;
         const c = bloom.color;
         const secondary = palette[(palette.indexOf(c) + 2) % palette.length];
         ctx.save();
