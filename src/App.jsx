@@ -198,15 +198,19 @@ function Hero({ onContact }) {
         return v;
       }
       vec3 palette(float h) {
-        vec3 a=vec3(0.025,0.22,1.00);
-        vec3 b=vec3(0.02,0.78,1.00);
-        vec3 c=vec3(0.39,0.10,1.00);
-        vec3 d=vec3(1.00,0.12,0.62);
+        vec3 blue=vec3(0.025,0.20,1.0);
+        vec3 cyan=vec3(0.02,0.78,1.0);
+        vec3 violet=vec3(0.40,0.12,1.0);
+        vec3 lilac=vec3(0.76,0.48,1.0);
+        vec3 pink=vec3(1.0,0.13,0.62);
+        vec3 magenta=vec3(0.88,0.025,0.72);
         h=fract(h);
-        if(h<0.25) return mix(a,b,smoothstep(0.0,0.25,h));
-        if(h<0.5) return mix(b,c,smoothstep(0.25,0.5,h));
-        if(h<0.75) return mix(c,d,smoothstep(0.5,0.75,h));
-        return mix(d,a,smoothstep(0.75,1.0,h));
+        if(h<0.17) return mix(blue,cyan,smoothstep(0.0,0.17,h));
+        if(h<0.34) return mix(cyan,violet,smoothstep(0.17,0.34,h));
+        if(h<0.51) return mix(violet,lilac,smoothstep(0.34,0.51,h));
+        if(h<0.68) return mix(lilac,pink,smoothstep(0.51,0.68,h));
+        if(h<0.85) return mix(pink,magenta,smoothstep(0.68,0.85,h));
+        return mix(magenta,blue,smoothstep(0.85,1.0,h));
       }
       void main() {
         vec2 uv=vUv;
