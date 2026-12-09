@@ -134,8 +134,7 @@ function Hero({ onContact }) {
     if (!canvas || !host || !context) return undefined;
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
-    if (reducedMotion || coarsePointer) return undefined;
+    if (reducedMotion) return undefined;
 
     let width = 0;
     let height = 0;
@@ -253,7 +252,6 @@ function Hero({ onContact }) {
     };
 
     const handlePointerMove = (event) => {
-      if (event.pointerType === 'touch') return;
       const bounds = host.getBoundingClientRect();
       const x = event.clientX - bounds.left;
       const y = event.clientY - bounds.top;
