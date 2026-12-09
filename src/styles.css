@@ -6990,49 +6990,33 @@ html[data-theme="light"] .site-header.is-compact .brand-word { color: var(--ink)
 /* The hero keeps its original image and composition; watercolor now spans the full page. */
 
 
-/* Full-page watercolor cursor wash: soft background layer behind page content. */
-.watercolor-cursor-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  display: block;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  opacity: .48;
-}
-.site-header,
-main,
-.site-footer {
+/* Watercolor cursor is confined to the first content block, beneath its text. */
+.hero {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.watercolor-cursor-layer {
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .62;
+}
+.hero-container,
+.growth-logo-visual {
+  position: relative;
+  z-index: 2;
 }
 html[data-theme="dark"] .watercolor-cursor-layer {
-  opacity: .42;
+  opacity: .52;
   mix-blend-mode: screen;
 }
 html[data-theme="light"] .watercolor-cursor-layer {
-  opacity: .38;
   mix-blend-mode: multiply;
-}
-/* Let the watercolor remain visible through section surfaces while text/cards stay above it. */
-.hero,
-.hero-photo,
-.section,
-.services-section,
-.cases-section,
-.process-review,
-.why-offer,
-.site-footer {
-  background-color: transparent !important;
-}
-html[data-theme="dark"] .hero,
-html[data-theme="dark"] .hero-photo {
-  background-color: transparent !important;
-}
-html[data-theme="light"] .hero,
-html[data-theme="light"] .hero-photo {
-  background-color: transparent !important;
 }
 
 
