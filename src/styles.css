@@ -6297,3 +6297,25 @@ html[data-theme="dark"] .hero-cursor-flow {
   .hero-cursor-flow { opacity: .7; }
   html[data-theme="light"] .hero-cursor-flow { opacity: .72; }
 }
+
+
+/* Final watercolor cursor tuning */
+.hero-cursor-flow {
+  opacity: .94;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  filter: saturate(1.22) contrast(1.04);
+}
+html[data-theme="light"] .hero-cursor-flow {
+  opacity: .9;
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .hero-cursor-flow {
+  opacity: .86;
+  mix-blend-mode: screen;
+}
+@media (max-width: 760px) {
+  .hero-cursor-flow { opacity: .72; }
+  html[data-theme="light"] .hero-cursor-flow { opacity: .72; }
+  html[data-theme="dark"] .hero-cursor-flow { opacity: .68; }
+}
