@@ -167,7 +167,7 @@ function Hero({ onContact }) {
       active: false, initialized: false,
     };
     const trail = [];
-    const maxTrail = 48;
+    const maxTrail = 72;
     let width = 1;
     let height = 1;
     let frame = 0;
@@ -182,7 +182,7 @@ function Hero({ onContact }) {
 
     const fragmentSource = `
       precision highp float;
-      #define TRAIL_CAPACITY 48
+      #define TRAIL_CAPACITY 72
       uniform vec2 uResolution;
       uniform float uTime;
       uniform float uHasPointer;
@@ -264,14 +264,15 @@ function Hero({ onContact }) {
             vec2 radial = paper - drop.xy;
             float angle = atan(radial.y, radial.x);
             float radius = length(radial);
-            float spread = 0.075 + dropAge * 0.075;
-            float edgeWarp = (fbm(vec2(cos(angle), sin(angle)) * 3.0 + drop.xy * 8.0) - 0.5) * 0.095;
+            float spread = 0.055 + dropAge * 0.035;
+            float edgeWarp = (fbm(vec2(cos(angle), sin(angle)) * 3.0 + drop.xy * 8.0) - 0.5) * 0.14;
             float irregularRadius = radius / max(spread, 0.001) + edgeWarp;
             float cloud = 1.0 - smoothstep(0.18, 1.8 + dropNoise * 0.5, irregularRadius);
             float darkRim = exp(-pow((irregularRadius - 0.92) * 7.0, 2.0));
+            float wetEdge = exp(-pow((irregularRadius - 1.08) * 15.0, 2.0));
             float innerPool = exp(-irregularRadius * irregularRadius * 2.8);
             float satellite = 1.0 - smoothstep(0.0, 0.12, abs(irregularRadius - (1.22 + 0.12 * sin(angle * 5.0 + float(i)))));
-            float dropStrength = dropLife * (cloud * 0.105 + darkRim * 0.16 + innerPool * 0.12 + satellite * 0.018);
+            float dropStrength = dropLife * (cloud * 0.11 + darkRim * 0.18 + innerPool * 0.12 + satellite * 0.026 + wetEdge * 0.045);
             float hue = float(i) * 0.091 + dropNoise * 0.14 + dropAge * 0.018;
             pigment += palette(hue) * dropStrength;
             density += dropStrength;
@@ -442,7 +443,7 @@ function Hero({ onContact }) {
         const distance = Math.hypot(pointer.x - oldX, pointer.y - oldY);
         pointerMoving = distance > 0.35;
         if (distance > 0.22) {
-          const steps = Math.min(12, Math.max(1, Math.ceil(distance / 2.0)));
+          const steps = Math.min(8, Math.max(1, Math.ceil(distance / 5.0)));
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
             addTrailPoint(oldX + (pointer.x - oldX) * t, oldY + (pointer.y - oldY) * t);
