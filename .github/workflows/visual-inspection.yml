@@ -2,7 +2,7 @@ name: Visual browser checks
 
 on:
   push:
-    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*', 'evol-theme-*', 'evol-tech-*', 'evol-background-*', 'evol-transparent-*', 'evol-flowing-*', 'evol-cursor-*']
+    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*', 'evol-theme-*', 'evol-tech-*', 'evol-background-*', 'evol-transparent-*', 'evol-flowing-*', 'evol-cursor-*', 'evol-watercolor-*']
   workflow_dispatch:
 
 permissions:
@@ -205,6 +205,54 @@ jobs:
           );
           console.log(`Cursor trail check: ${cursorTrailPixels} visible canvas pixels`);
           await cursorContext.close();
+
+          // Verify compact header behavior on desktop.
+          await cursorPage.evaluate(() => window.scrollTo(0, 620));
+          await cursorPage.waitForFunction(() => document.querySelector('.site-header')?.classList.contains('is-compact'));
+          const compactHeaderDesktop = await cursorPage.evaluate(() => ({
+            compact: document.querySelector('.site-header')?.classList.contains('is-compact') ?? false,
+            logoVisible: !!document.querySelector('.site-header.is-compact .brand-word') && getComputedStyle(document.querySelector('.site-header .brand-word')).display !== 'none',
+            navHidden: getComputedStyle(document.querySelector('.site-header .main-nav')).display === 'none',
+            topButtonVisible: getComputedStyle(document.querySelector('.header-back-to-top')).display !== 'none'
+          }));
+          await cursorPage.locator('.header-back-to-top').click();
+          await cursorPage.waitForFunction(() => window.scrollY < 8);
+          const headerExpandedAtTop = !(await cursorPage.locator('.site-header').evaluate(node => node.classList.contains('is-compact')));
+          await fs.writeFile(
+            '/tmp/agencyweb-visual/header-scroll-check.json',
+            JSON.stringify({ compactHeaderDesktop, headerExpandedAtTop, pageErrors: cursorErrors }, null, 2)
+          );
+          await cursorPage.close();
+
+          // Repeat the compact-header and back-to-top interaction on a phone viewport.
+          const mobileHeaderContext = await browser.newContext({
+            viewport: { width: 390, height: 844 },
+            deviceScaleFactor: 1,
+            colorScheme: 'light',
+            isMobile: true,
+            hasTouch: true,
+            reducedMotion: 'no-preference'
+          });
+          const mobileHeaderPage = await mobileHeaderContext.newPage();
+          const mobileHeaderErrors = [];
+          mobileHeaderPage.on('pageerror', error => mobileHeaderErrors.push(error.message));
+          await mobileHeaderPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
+          await mobileHeaderPage.evaluate(() => window.scrollTo(0, 620));
+          await mobileHeaderPage.waitForFunction(() => document.querySelector('.site-header')?.classList.contains('is-compact'));
+          const compactHeaderMobile = await mobileHeaderPage.evaluate(() => ({
+            compact: document.querySelector('.site-header')?.classList.contains('is-compact') ?? false,
+            logoVisible: getComputedStyle(document.querySelector('.site-header .brand-word')).display !== 'none',
+            navHidden: getComputedStyle(document.querySelector('.site-header .main-nav')).display === 'none',
+            topButtonVisible: getComputedStyle(document.querySelector('.header-back-to-top')).display !== 'none'
+          }));
+          await mobileHeaderPage.locator('.header-back-to-top').click();
+          await mobileHeaderPage.waitForFunction(() => window.scrollY < 8);
+          const headerExpandedMobileAtTop = !(await mobileHeaderPage.locator('.site-header').evaluate(node => node.classList.contains('is-compact')));
+          await fs.writeFile(
+            '/tmp/agencyweb-visual/header-mobile-check.json',
+            JSON.stringify({ compactHeaderMobile, headerExpandedMobileAtTop, pageErrors: mobileHeaderErrors }, null, 2)
+          );
+          await mobileHeaderContext.close();
 
           await browser.close();
           NODE
