@@ -304,6 +304,7 @@ function Hero({ onContact }) {
     let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
     let pointer = { x: 0.72, y: 0.5, tx: 0.72, ty: 0.5, active: false };
     let lastInput = { x: 0.72, y: 0.5 };
+    let hasInput = false;
     const trail = [];
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -324,6 +325,11 @@ function Hero({ onContact }) {
       const rect = host.getBoundingClientRect();
       const nextX = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
       const nextY = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      if (!hasInput) {
+        lastInput.x = nextX;
+        lastInput.y = nextY;
+        hasInput = true;
+      }
       const dx = nextX-lastInput.x;
       const dy = nextY-lastInput.y;
       const moved = Math.hypot(dx,dy);
