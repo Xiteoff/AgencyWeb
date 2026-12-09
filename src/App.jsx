@@ -260,8 +260,8 @@ function Hero({ onContact }) {
             vec4 drop = uTrail[i];
             float dropAge = drop.z;
             float dropLife = 1.0 - smoothstep(0.35, 5.0, dropAge);
-            float dropNoise = fbm(paper * 13.0 + vec2(float(i) * 2.17, time * 0.11));
-            vec2 radial = paper - drop.xy;
+            float dropNoise = fbm(warped * 13.0 + vec2(float(i) * 2.17, time * 0.11));
+            vec2 radial = warped - drop.xy;
             float angle = atan(radial.y, radial.x);
             float radius = length(radial);
             float spread = 0.055 + dropAge * 0.035;
