@@ -234,33 +234,33 @@ function Hero({ onContact }) {
           float age=mix(a.z,b.z,t);
           float speed=length(segment);
           float wobble=fbm(nearest*7.0+vec2(uTime*0.08,float(i)*0.17));
-          float width=0.052+0.018*sin(t*3.14159)+clamp(speed*0.65,0.0,0.035);
-          float edgeNoise=(wobble-0.5)*0.018;
+          float width=0.038+0.012*sin(t*3.14159)+clamp(speed*0.32,0.0,0.012);
+          float edgeNoise=(wobble-0.5)*0.009;
           float distanceToLine=length(delta)+edgeNoise;
-          float fade=1.0-smoothstep(1.55,4.6,age);
-          float core=1.0-smoothstep(width*0.58,width*1.12,distanceToLine);
-          float feather=1.0-smoothstep(width*0.72,width*2.7,distanceToLine);
-          float halo=exp(-pow(distanceToLine/(width*3.5),2.0))*fade;
-          float weight=core*fade;
+          float fade=1.0-smoothstep(1.8,5.8,age);
+          float core=1.0-smoothstep(width*0.28,width*1.75,distanceToLine);
+          float feather=1.0-smoothstep(width*0.5,width*3.8,distanceToLine);
+          float halo=exp(-pow(distanceToLine/(width*4.8),2.0))*fade;
+          float weight=feather*fade;
           float hue=mix(a.w,b.w,t)+age*0.012+sin(t*5.0+uTime*0.12)*0.018;
           vec3 color=spectrum(hue);
           pigment+=color*weight;
           pigmentWeight+=weight;
           ink=max(ink,feather*fade);
-          aura+=halo*0.13;
+          aura+=halo*0.075;
           vec2 tangent=normalize(segment+vec2(0.00001));
           vec2 normal=vec2(-tangent.y,tangent.x);
           float highlight=exp(-pow(dot(delta,normal)/(width*0.24),2.0))*exp(-pow(dot(delta,tangent)/(width*2.4),2.0));
-          shine=max(shine,highlight*core*fade);
+          shine=max(shine,highlight*core*fade*0.22);
         }
         vec3 base=pigment/max(pigmentWeight,0.0001);
-        float body=smoothstep(0.02,0.55,ink);
+        float body=smoothstep(0.015,0.72,ink);
         float flowingLight=0.5+0.5*sin(p.x*5.0+p.y*3.0-uTime*0.28);
-        vec3 liquid=base*(0.78+flowingLight*0.12);
-        liquid+=base*shine*0.42;
-        liquid+=vec3(0.58,0.72,1.0)*shine*0.22;
-        liquid+=base*aura*0.55;
-        float alpha=clamp(body*0.94+aura*0.42,0.0,0.94);
+        vec3 liquid=base*(0.66+flowingLight*0.08);
+        liquid+=base*shine*0.18;
+        liquid+=vec3(0.58,0.72,1.0)*shine*0.08;
+        liquid+=base*aura*0.38;
+        float alpha=clamp(body*0.68+aura*0.28,0.0,0.72);
         gl_FragColor=vec4(liquid,alpha);
       }
     `;
@@ -309,6 +309,7 @@ function Hero({ onContact }) {
     let pointer = { x: 0.72, y: 0.5, tx: 0.72, ty: 0.5, active: false };
     let lastInput = { x: 0.72, y: 0.5 };
     let hasInput = false;
+    let lastTrailPosition = { x: 0.72, y: 0.5 };
     const trail = [];
     const resize = () => {
       const rect = host.getBoundingClientRect();
@@ -320,54 +321,48 @@ function Hero({ onContact }) {
     const addPoint = (x, y, dx, dy, directionHue) => {
       trail.unshift({
         x:(x-0.5)*(width/height), y:y-0.5, age:0,
-        hue:(directionHue + Math.random()*0.13 + 1.0)%1,
+        hue:(0.56 + directionHue*0.08 + Math.random()*0.025 + 1.0)%1,
         vx:dx*(width/height)*1.8, vy:dy*1.8,
       });
       if (trail.length>32) trail.length=32;
     };
     const onMove = (event) => {
       const rect = host.getBoundingClientRect();
-      const nextX = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
-      const nextY = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
-      if (!hasInput) {
-        lastInput.x = nextX;
-        lastInput.y = nextY;
-        hasInput = true;
-      }
-      const dx = nextX-lastInput.x;
-      const dy = nextY-lastInput.y;
-      const moved = Math.hypot(dx,dy);
-      pointer.tx = nextX;
-      pointer.ty = nextY;
+      pointer.tx = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+      pointer.ty = 1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
       pointer.active = true;
-      if (moved > 0.0002) {
-        const angle = Math.atan2(dy,dx);
-        const directionHue = ((angle/(Math.PI*2))+1)%1;
-        const steps = Math.max(1,Math.min(8,Math.ceil(moved/0.012)));
-        for(let step=0;step<steps;step++) {
-          const t=(step+1)/steps;
-          addPoint(lastInput.x+dx*t,lastInput.y+dy*t,dx/steps,dy/steps,directionHue);
-        }
-      }
-      lastInput.x = nextX;
-      lastInput.y = nextY;
+      hasInput = true;
     };
     const onLeave = () => { pointer.active = false; };
     const render = (now) => {
       const dt = last ? Math.min((now-last)/1000,0.04) : 0.016;
       last = now; elapsed += dt;
       // Follow the pointer target with a little lag, like a viscous medium.
-      const follow = 1.0-Math.exp(-dt*5.2);
+      const follow = 1.0-Math.exp(-dt*2.35);
       pointer.x += (pointer.tx-pointer.x)*follow;
       pointer.y += (pointer.ty-pointer.y)*follow;
+      const trailDx = pointer.x-lastTrailPosition.x;
+      const trailDy = pointer.y-lastTrailPosition.y;
+      const trailDistance = Math.hypot(trailDx,trailDy);
+      if (trailDistance > 0.00055) {
+        const angle = Math.atan2(trailDy,trailDx);
+        const directionHue = ((angle/(Math.PI*2))+1)%1;
+        const steps = Math.min(3,Math.max(1,Math.ceil(trailDistance/0.008)));
+        for (let step=1;step<=steps;step++) {
+          const t=step/steps;
+          addPoint(lastTrailPosition.x+trailDx*t,lastTrailPosition.y+trailDy*t,trailDx/steps*0.42,trailDy/steps*0.42,directionHue);
+        }
+        lastTrailPosition.x=pointer.x;
+        lastTrailPosition.y=pointer.y;
+      }
       // Pigment keeps drifting after the pointer stops, then gradually settles.
       trail.forEach((point)=>{
         point.age+=dt;
-        const curlX=Math.sin(elapsed*1.15+point.y*8.0+point.hue*6.0)*0.012;
-        const curlY=Math.cos(elapsed*0.92+point.x*7.0+point.hue*5.0)*0.012;
+        const curlX=Math.sin(elapsed*0.62+point.y*5.0+point.hue*3.0)*0.0045;
+        const curlY=Math.cos(elapsed*0.54+point.x*4.5+point.hue*2.5)*0.0045;
         point.x+=(point.vx+curlX)*dt;
         point.y+=(point.vy+curlY)*dt;
-        const drag=Math.exp(-dt*(1.15+point.age*0.42));
+        const drag=Math.exp(-dt*(2.1+point.age*0.55));
         point.vx*=drag;
         point.vy*=drag;
       });
