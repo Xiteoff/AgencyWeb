@@ -167,7 +167,7 @@ function Hero({ onContact }) {
       active: false, initialized: false,
     };
     const trail = [];
-    const maxTrail = 32;
+    const maxTrail = 48;
     let width = 1;
     let height = 1;
     let frame = 0;
@@ -182,7 +182,7 @@ function Hero({ onContact }) {
 
     const fragmentSource = `
       precision highp float;
-      #define TRAIL_CAPACITY 32
+      #define TRAIL_CAPACITY 48
       uniform vec2 uResolution;
       uniform float uTime;
       uniform float uHasPointer;
@@ -253,6 +253,31 @@ function Hero({ onContact }) {
         float density = 0.0;
         float ribbonNoise = fbm(warped * 8.0 + vec2(time * 0.7, -time * 0.55));
 
+        // Each few brush samples leaves a wet bloom, like a drop hitting soaked paper.
+        // Their expanding tide rings overlap and push differently coloured pigment together.
+        for (int i = 0; i < TRAIL_CAPACITY; i++) {
+          if (i < uTrailCount && mod(float(i), 4.0) < 0.5) {
+            vec4 drop = uTrail[i];
+            float dropAge = drop.z;
+            float dropLife = 1.0 - smoothstep(0.35, 5.0, dropAge);
+            float dropNoise = fbm(paper * 13.0 + vec2(float(i) * 2.17, time * 0.11));
+            vec2 radial = paper - drop.xy;
+            float angle = atan(radial.y, radial.x);
+            float radius = length(radial);
+            float spread = 0.075 + dropAge * 0.075;
+            float edgeWarp = (fbm(vec2(cos(angle), sin(angle)) * 3.0 + drop.xy * 8.0) - 0.5) * 0.095;
+            float irregularRadius = radius / max(spread, 0.001) + edgeWarp;
+            float cloud = 1.0 - smoothstep(0.18, 1.8 + dropNoise * 0.5, irregularRadius);
+            float darkRim = exp(-pow((irregularRadius - 0.92) * 7.0, 2.0));
+            float innerPool = exp(-irregularRadius * irregularRadius * 2.8);
+            float satellite = 1.0 - smoothstep(0.0, 0.12, abs(irregularRadius - (1.22 + 0.12 * sin(angle * 5.0 + float(i)))));
+            float dropStrength = dropLife * (cloud * 0.105 + darkRim * 0.16 + innerPool * 0.12 + satellite * 0.018);
+            float hue = float(i) * 0.091 + dropNoise * 0.14 + dropAge * 0.018;
+            pigment += palette(hue) * dropStrength;
+            density += dropStrength;
+          }
+        }
+
         for (int i = 0; i < TRAIL_CAPACITY - 1; i++) {
           if (i < uTrailCount - 1) {
             vec4 current = uTrail[i];
@@ -260,17 +285,17 @@ function Hero({ onContact }) {
             float along = 0.0;
             float distanceToPath = segmentDistance(warped, current.xy, previous.xy, along);
             float age = mix(current.z, previous.z, along);
-            float ageFade = 1.0 - smoothstep(0.65, 3.4, age);
-            float width = 0.031 + ribbonNoise * 0.031;
+            float ageFade = 1.0 - smoothstep(0.8, 5.2, age);
+            float width = 0.042 + ribbonNoise * 0.042;
             width *= 0.78 + 0.22 * sin(along * 5.4 + float(i) * 0.37);
 
             float body = 1.0 - smoothstep(width * 0.34, width * 1.28, distanceToPath);
             float bloom = 1.0 - smoothstep(width * 0.7, width * 3.8, distanceToPath);
             float feather = 1.0 - smoothstep(width * 1.8, width * 6.2, distanceToPath);
-            float granulation = 0.68 + 0.32 * noise2(warped * 92.0 + vec2(float(i) * 7.1));
+            float granulation = 0.58 + 0.42 * noise2(warped * 92.0 + vec2(float(i) * 7.1));
             float tide = exp(-pow((distanceToPath / max(width, 0.001) - 0.9) * 4.0, 2.0));
-            float strength = ageFade * granulation * (body * 0.40 + bloom * 0.34 + feather * 0.12 + tide * 0.08);
-            float tintPhase = fract(float(i) * 0.137 + along * 0.105 + age * 0.035 + ribbonNoise * 0.055);
+            float strength = ageFade * granulation * (body * 0.34 + bloom * 0.36 + feather * 0.19 + tide * 0.11);
+            float tintPhase = fract(float(i) * 0.091 + along * 0.24 + age * 0.026 + ribbonNoise * 0.11);
             vec3 tint = palette(tintPhase);
             float vein = 0.88 + 0.12 * sin(along * 13.0 + ribbonNoise * 7.0 + uTime * 0.018);
             pigment += tint * strength * vein;
@@ -281,10 +306,10 @@ function Hero({ onContact }) {
         if (uHasPointer > 0.5 && uTrailCount > 0) {
           float headNoise = fbm(warped * 6.0 + vec2(time * 0.9, -time * 0.72));
           float headDistance = length(warped - uMouse + (flow - 0.5) * 0.08);
-          float headRadius = 0.20 + headNoise * 0.055;
+          float headRadius = 0.105 + headNoise * 0.035;
           float head = 1.0 - smoothstep(0.015, headRadius, headDistance);
           float outer = 1.0 - smoothstep(headRadius * 0.65, headRadius * 2.5, headDistance);
-          float headStrength = head * 0.32 + outer * 0.16;
+          float headStrength = head * 0.24 + outer * 0.13;
           vec3 headTint = palette(0.54 + headNoise * 0.21 + uTime * 0.006);
           pigment += headTint * headStrength;
           density += headStrength;
@@ -295,7 +320,7 @@ function Hero({ onContact }) {
         pigment += palette(colorVeil * 0.92 + uTime * 0.004) * veilStrength;
         density += veilStrength;
 
-        float alpha = clamp(1.0 - exp(-density * 2.0), 0.0, 0.58);
+        float alpha = clamp(1.0 - exp(-density * 1.75), 0.0, 0.52);
         vec3 color = pigment / max(density, 0.0001);
         gl_FragColor = vec4(color, alpha);
       }
@@ -416,8 +441,8 @@ function Hero({ onContact }) {
 
         const distance = Math.hypot(pointer.x - oldX, pointer.y - oldY);
         pointerMoving = distance > 0.35;
-        if (distance > 0.28) {
-          const steps = Math.min(8, Math.max(1, Math.ceil(distance / 2.8)));
+        if (distance > 0.22) {
+          const steps = Math.min(12, Math.max(1, Math.ceil(distance / 2.0)));
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
             addTrailPoint(oldX + (pointer.x - oldX) * t, oldY + (pointer.y - oldY) * t);
@@ -427,7 +452,7 @@ function Hero({ onContact }) {
       }
 
       trail.forEach((point) => { point.age += delta * 0.001; });
-      while (trail.length && trail[trail.length - 1].age > 3.4) trail.pop();
+      while (trail.length && trail[trail.length - 1].age > 5.2) trail.pop();
 
       const trailUniforms = new Float32Array(maxTrail * 4);
       trail.forEach((point, index) => {
