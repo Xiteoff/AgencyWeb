@@ -173,7 +173,7 @@ function Hero({ onContact }) {
 
     const fragmentSource = `
       precision highp float;
-      #define TRAIL_CAPACITY 24
+      #define TRAIL_CAPACITY 32
 
       uniform vec2 uResolution;
       uniform float uTime;
@@ -250,6 +250,7 @@ function Hero({ onContact }) {
         vec3 pigment = vec3(0.0);
         float density = 0.0;
 
+        float ribbonNoise = fbm(warped * 8.0 + vec2(time * 0.7, -time * 0.55));
         for (int i = 0; i < TRAIL_CAPACITY - 1; i++) {
           if (i < uTrailCount - 1) {
             vec4 current = uTrail[i];
@@ -259,7 +260,7 @@ function Hero({ onContact }) {
             float age = mix(current.z, previous.z, along);
             float ageFade = 1.0 - smoothstep(1.0, 2.65, age);
 
-            float edgeNoise = fbm(warped * 8.0 + vec2(time * 0.7, -time * 0.55));
+            float edgeNoise = ribbonNoise;
             float width = 0.052 + edgeNoise * 0.023;
             width *= 0.78 + 0.22 * sin(along * 5.4 + float(i) * 0.37);
 
@@ -360,7 +361,7 @@ function Hero({ onContact }) {
       initialized: false,
     };
     const trail = [];
-    const maxTrail = 24;
+    const maxTrail = 32;
     let width = 0;
     let height = 0;
     let frame = 0;
@@ -370,7 +371,7 @@ function Hero({ onContact }) {
 
     const resize = () => {
       const bounds = host.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.1);
       width = Math.max(1, bounds.width);
       height = Math.max(1, bounds.height);
       canvas.width = Math.round(width * dpr);
