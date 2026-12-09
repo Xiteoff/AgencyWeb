@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
 
 :root {
   --paper: #f5f2ec;
@@ -8,8 +8,8 @@
   --line: #e2ded6;
   --dark: #171916;
   --sand: #c1a982;
-  --serif: 'Playfair Display', Georgia, serif;
-  --sans: 'DM Sans', Arial, sans-serif;
+  --serif: 'Lora', Georgia, serif;
+  --sans: 'Golos Text', Arial, sans-serif;
   --container: 1320px;
   --gutter: clamp(24px, 6.2vw, 94px);
 }
@@ -2577,8 +2577,8 @@ html[data-theme="dark"] .faq-dialog-list summary { color: #f4eef9; }
   --accent: #8550d8;
   --accent-bright: #a875ff;
   --accent-soft: #d7c2f4;
-  --sans: 'Manrope', Arial, sans-serif;
-  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Golos Text', Arial, sans-serif;
+  --serif: 'Lora', Georgia, serif;
   --container: 1320px;
   --gutter: clamp(22px, 6vw, 92px);
 }

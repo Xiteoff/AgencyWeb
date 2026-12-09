@@ -2,7 +2,7 @@ name: Visual browser checks
 
 on:
   push:
-    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*', 'evol-theme-*', 'evol-tech-*', 'evol-background-*', 'evol-transparent-*', 'evol-flowing-*', 'evol-cursor-*', 'evol-watercolor-*']
+    branches: [develop, 'visual-polish-*', 'evol-brand-*', 'evol-beige-purple', 'evol-clarity-*', 'evol-theme-*', 'evol-tech-*', 'evol-background-*', 'evol-transparent-*', 'evol-flowing-*', 'evol-cursor-*', 'evol-watercolor-*', 'evol-smooth-*']
   workflow_dispatch:
 
 permissions:
@@ -180,7 +180,7 @@ jobs:
           for (const [x, y] of trailPath) {
             await cursorPage.mouse.move(heroBounds.x + heroBounds.width * x, heroBounds.y + heroBounds.height * y, { steps: 14 });
           }
-          await cursorPage.waitForTimeout(180);
+          await cursorPage.waitForTimeout(420);
           const cursorTrailPixels = await cursorCanvas.evaluate(canvas => {
             const context = canvas.getContext('2d');
             if (!context) return 0;
@@ -204,6 +204,14 @@ jobs:
             JSON.stringify({ cursorTrailPixels, pageErrors: cursorErrors }, null, 2)
           );
           console.log(`Cursor trail check: ${cursorTrailPixels} visible canvas pixels`);
+          if (cursorTrailPixels < 10) throw new Error('Watercolor cursor trail did not render visible pixels');
+          const fontStatus = await cursorPage.evaluate(() => ({
+            body: document.fonts.check('16px "Golos Text"'),
+            display: document.fonts.check('20px "Lora"'),
+          }));
+          console.log('Font checks:', JSON.stringify(fontStatus));
+          if (!fontStatus.body || !fontStatus.display) throw new Error('Brand fonts did not load correctly');
+
           // Verify compact header behavior on desktop.
           await cursorPage.evaluate(() => window.scrollTo(0, 620));
           await cursorPage.waitForFunction(() => document.querySelector('.site-header')?.classList.contains('is-compact'));
