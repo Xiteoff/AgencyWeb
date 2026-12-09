@@ -62,6 +62,22 @@ function Logo({ footer = false }) {
 
 function Header({ onContact, onFaq, themePreference, onThemeChange }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState('#top');
+
+  useEffect(() => {
+    const targets = navigation
+      .map((item) => document.querySelector(item.href))
+      .filter(Boolean);
+    if (!('IntersectionObserver' in window)) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible?.target?.id) setActiveHref('#' + visible.target.id);
+    }, { rootMargin: '-24% 0px -62% 0px', threshold: [0.05, 0.2, 0.45] });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -79,7 +95,7 @@ function Header({ onContact, onFaq, themePreference, onThemeChange }) {
           <span /><span />
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
-          {navigation.map((item) => <a key={item.href} href={item.href} onClick={(event) => { setMenuOpen(false); if (item.label === 'FAQ') { event.preventDefault(); onFaq(); } }}>{item.label}</a>)}
+          {navigation.map((item) => <a key={item.href} className={'nav-link' + (activeHref === item.href ? ' is-active' : '')} href={item.href} aria-current={activeHref === item.href ? 'location' : undefined} onClick={(event) => { setMenuOpen(false); if (item.label === 'FAQ') { event.preventDefault(); onFaq(); } }}>{item.label}</a>)}
           <label className="theme-picker" aria-label="Цветовая тема">
             <span aria-hidden="true">◐</span>
             <select value={themePreference} onChange={(event) => onThemeChange(event.target.value)} aria-label="Выбрать цветовую тему">
@@ -155,7 +171,7 @@ function Hero({ onContact }) {
           <p>Стратегия. Диджитал. Результат.</p>
           <div className="hero-actions">
             <button className="button button-dark" type="button" onClick={onContact}>Обсудить проект <Arrow /></button>
-            <a className="button button-outline" href="#services">Узнать больше <Arrow diagonal /></a>
+            <a className="button button-outline hero-secondary-link" href="#services">Узнать больше <span className="hero-circle-arrow"><Arrow diagonal /></span></a>
           </div>
           <div className="hero-stats">
             <div><strong>01</strong><small>Стратегия</small></div>
