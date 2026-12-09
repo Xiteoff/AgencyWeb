@@ -5709,3 +5709,214 @@ html[data-theme="dark"] .core-bottom-index { color: rgba(215,190,240,.42); }
     animation: none !important;
   }
 }
+
+
+/* ===========================================================
+   EVOL / WARM MATERIAL BACKGROUNDS
+   A little more depth and atmosphere, without competing with
+   headlines, service labels or the primary contact actions.
+   This pass is intentionally focused on page canvases only.
+   =========================================================== */
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse at 2% 2%, rgba(255,255,255,.52), transparent 34%),
+    radial-gradient(ellipse at 98% 18%, rgba(153,111,190,.11), transparent 32%),
+    linear-gradient(135deg, #eae1d5 0%, #e6ddd1 46%, #e9dfd4 100%);
+}
+
+/* Hero: brighter reading zone to the left, richer violet atmosphere
+   behind the product visual on the right. */
+html[data-theme="light"] .hero {
+  background:
+    radial-gradient(ellipse at 12% 35%, rgba(255,252,244,.72), transparent 39%),
+    radial-gradient(ellipse at 76% 45%, rgba(164,117,211,.25), transparent 30%),
+    radial-gradient(ellipse at 97% 96%, rgba(119,78,158,.19), transparent 39%),
+    linear-gradient(112deg, #f0e8dc 0%, #e9dfd3 43%, #dfd1e8 74%, #d2c1e1 100%);
+}
+html[data-theme="light"] .hero::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    repeating-radial-gradient(ellipse at 82% 50%,
+      transparent 0 36px,
+      rgba(99,66,139,.052) 37px 38px,
+      transparent 39px 61px),
+    repeating-linear-gradient(132deg,
+      transparent 0 41px,
+      rgba(255,255,255,.055) 42px,
+      transparent 43px 78px);
+  content: '';
+  opacity: .7;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse at 83% 50%, #000 0%, rgba(0,0,0,.78) 42%, transparent 76%);
+}
+html[data-theme="light"] .hero::before {
+  opacity: .31;
+  background-image:
+    linear-gradient(rgba(107,73,141,.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(107,73,141,.075) 1px, transparent 1px);
+}
+html[data-theme="light"] .hero-photo-overlay {
+  background:
+    linear-gradient(90deg, rgba(240,232,220,.02) 0%, rgba(232,220,235,.06) 55%, rgba(204,182,222,.12) 100%),
+    radial-gradient(ellipse at 78% 48%, rgba(176,132,221,.18), transparent 46%);
+}
+html[data-theme="light"] .hero-copy > p {
+  color: #5d5267;
+  text-shadow: 0 1px rgba(255,255,255,.26);
+}
+html[data-theme="light"] .breadcrumb { color: #69517f; }
+
+/* Services: slightly richer stone canvas. Low-contrast contour rings
+   live in the margins; the cards stay crisp and easy to scan. */
+html[data-theme="light"] .services-section {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 93% 5%, rgba(154,108,193,.15), transparent 31%),
+    radial-gradient(ellipse at 4% 92%, rgba(194,157,120,.16), transparent 33%),
+    repeating-linear-gradient(132deg,
+      rgba(94,71,107,.018) 0 1px,
+      transparent 1px 7px),
+    linear-gradient(140deg, #e8ded1 0%, #e3d8cb 53%, #e9dfd4 100%);
+}
+html[data-theme="light"] .services-section::after {
+  position: absolute;
+  z-index: 0;
+  top: 5%;
+  right: -5%;
+  width: min(46vw, 610px);
+  height: 96%;
+  background:
+    repeating-radial-gradient(ellipse at 72% 45%,
+      transparent 0 30px,
+      rgba(117,77,153,.065) 31px 32px,
+      transparent 33px 52px);
+  content: '';
+  opacity: .64;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 38%, transparent 100%);
+}
+html[data-theme="light"] .services-section > .container {
+  position: relative;
+  z-index: 1;
+}
+html[data-theme="light"] .services-section .section-heading-copy > p {
+  color: #665a70;
+}
+
+/* About: an embossed paper backdrop around the two focal panels. */
+html[data-theme="light"] .why-offer {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 2% 16%, rgba(255,255,255,.38), transparent 34%),
+    radial-gradient(ellipse at 100% 82%, rgba(144,94,183,.13), transparent 36%),
+    repeating-linear-gradient(45deg, rgba(93,68,108,.015) 0 1px, transparent 1px 8px),
+    linear-gradient(135deg, #e4d9cc, #e9dfd4);
+}
+html[data-theme="light"] .why-panel {
+  box-shadow: 0 20px 46px rgba(47,31,57,.15), 0 0 0 1px rgba(255,255,255,.25);
+}
+html[data-theme="light"] .offer-panel {
+  box-shadow: 0 20px 46px rgba(74,49,89,.1), inset 0 1px rgba(255,255,255,.62);
+}
+
+/* Cases: warmer gallery paper with a subtle spotlight behind the
+   cards. The card surface is intentionally distinct from the canvas. */
+html[data-theme="light"] .cases-section {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 84% 12%, rgba(160,113,199,.16), transparent 28%),
+    radial-gradient(ellipse at 8% 95%, rgba(195,153,115,.14), transparent 35%),
+    repeating-linear-gradient(135deg, rgba(107,81,120,.017) 0 1px, transparent 1px 8px),
+    linear-gradient(128deg, #f0e8dd, #e8ded2 58%, #eee4da);
+}
+html[data-theme="light"] .cases-section::after {
+  position: absolute;
+  z-index: 0;
+  top: 8%;
+  left: -9%;
+  width: min(44vw, 540px);
+  height: 80%;
+  background:
+    repeating-radial-gradient(ellipse at 40% 42%,
+      transparent 0 32px,
+      rgba(124,82,160,.055) 33px 34px,
+      transparent 35px 59px);
+  content: '';
+  opacity: .64;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse, #000 0%, transparent 70%);
+}
+html[data-theme="light"] .cases-container {
+  position: relative;
+  z-index: 1;
+}
+html[data-theme="light"] .case-card {
+  background: linear-gradient(150deg, #fbf7f0 0%, #f5eee5 100%);
+  box-shadow: 0 12px 30px rgba(61,43,72,.065), inset 0 1px rgba(255,255,255,.75);
+}
+html[data-theme="light"] .case-content p { color: #655b6b; }
+html[data-theme="light"] .case-disclaimer { color: #786d7d; }
+
+/* Process section: warm neutral space separates two deliberately
+   dark panels. A muted violet glow draws the eye inward, not outward. */
+html[data-theme="light"] .process-review {
+  background:
+    radial-gradient(ellipse at 4% 8%, rgba(255,255,255,.34), transparent 30%),
+    radial-gradient(ellipse at 95% 100%, rgba(146,95,181,.14), transparent 36%),
+    repeating-linear-gradient(132deg, rgba(98,73,115,.016) 0 1px, transparent 1px 8px),
+    linear-gradient(140deg, #e6dcd0, #eae1d6);
+}
+html[data-theme="light"] .process-panel {
+  box-shadow: 0 20px 44px rgba(33,21,45,.16), inset 0 1px rgba(255,255,255,.04);
+}
+html[data-theme="light"] .review-panel {
+  box-shadow: 0 20px 44px rgba(33,21,45,.13);
+}
+
+/* Footer stays warm, with a quiet violet haze behind the social controls. */
+html[data-theme="light"] .site-footer {
+  background:
+    radial-gradient(ellipse at 92% 20%, rgba(145,98,181,.13), transparent 27%),
+    linear-gradient(110deg, #e0d5c9, #e8ded2);
+  border-top-color: rgba(99,69,125,.18);
+}
+
+/* The dark theme keeps its deep charcoal canvas; only the atmospheric
+   backgrounds receive a restrained purple depth. */
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(89,52,124,.12), transparent 30%),
+    #0b0a10;
+}
+html[data-theme="dark"] .services-section {
+  background:
+    radial-gradient(ellipse at 94% 8%, rgba(114,68,158,.12), transparent 29%),
+    repeating-linear-gradient(132deg, rgba(195,164,224,.012) 0 1px, transparent 1px 8px),
+    #0e0c13;
+}
+html[data-theme="dark"] .cases-section {
+  background:
+    radial-gradient(ellipse at 89% 12%, rgba(116,67,160,.11), transparent 29%),
+    repeating-linear-gradient(135deg, rgba(195,164,224,.012) 0 1px, transparent 1px 8px),
+    #0b0a10;
+}
+
+@media (max-width: 760px) {
+  html[data-theme="light"] .hero {
+    background:
+      radial-gradient(ellipse at 84% 82%, rgba(153,106,199,.21), transparent 39%),
+      radial-gradient(ellipse at 15% 8%, rgba(255,252,244,.7), transparent 37%),
+      linear-gradient(170deg, #f0e8dc, #e5d9d1 65%, #d9c9e6);
+  }
+  html[data-theme="light"] .hero::after {
+    opacity: .46;
+    mask-image: radial-gradient(ellipse at 76% 80%, #000 0%, transparent 67%);
+  }
+  html[data-theme="light"] .services-section::after,
+  html[data-theme="light"] .cases-section::after {
+    opacity: .35;
+  }
+}
