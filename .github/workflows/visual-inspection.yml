@@ -187,11 +187,20 @@ jobs:
             const pixels = new Uint8Array(canvas.width * canvas.height * 4);
             gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
             let visible = 0;
-            for (let i = 3; i < pixels.length; i += 4) {
-              if (pixels[i] > 3) visible += 1;
+            const colors = new Set();
+            for (let i = 0; i < pixels.length; i += 4) {
+              if (pixels[i + 3] > 6) {
+                visible += 1;
+                colors.add((pixels[i] >> 4) + ',' + (pixels[i + 1] >> 4) + ',' + (pixels[i + 2] >> 4));
+              }
             }
-            return visible;
+            return { visiblePixels: visible, colorBins: colors.size };
           });
+          const fluidCanvasData = await cursorCanvas.evaluate(canvas => canvas.toDataURL('image/png'));
+          await fs.writeFile(
+            '/tmp/agencyweb-visual/desktop-light-fluid-only.png',
+            Buffer.from(fluidCanvasData.split(',')[1], 'base64')
+          );
           await cursorPage.screenshot({
             path: '/tmp/agencyweb-visual/desktop-light-cursor-trail.png',
             fullPage: false
@@ -200,8 +209,8 @@ jobs:
             '/tmp/agencyweb-visual/desktop-light-cursor-trail.json',
             JSON.stringify({ cursorTrailPixels, pageErrors: cursorErrors }, null, 2)
           );
-          console.log(`Cursor trail check: ${cursorTrailPixels} visible canvas pixels`);
-          if (cursorTrailPixels < 10) throw new Error('Fluid cursor field did not render visible WebGL pixels');
+          console.log('Cursor fluid check:', JSON.stringify(cursorTrailPixels));
+          if (cursorTrailPixels.visiblePixels < 10 || cursorTrailPixels.colorBins < 5) throw new Error('Fluid cursor field did not render enough visible colour variation');
           const fontStatus = await cursorPage.evaluate(() => ({
             body: document.fonts.check('16px "Golos Text"'),
             display: document.fonts.check('20px "Lora"'),
