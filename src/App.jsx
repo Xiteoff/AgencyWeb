@@ -198,10 +198,10 @@ function Hero({ onContact }) {
         return v;
       }
       vec3 palette(float h) {
-        vec3 a=vec3(0.10,0.28,1.00);
-        vec3 b=vec3(0.02,0.86,0.96);
-        vec3 c=vec3(0.55,0.20,1.00);
-        vec3 d=vec3(1.00,0.12,0.55);
+        vec3 a=vec3(0.025,0.22,1.00);
+        vec3 b=vec3(0.02,0.78,1.00);
+        vec3 c=vec3(0.39,0.10,1.00);
+        vec3 d=vec3(1.00,0.12,0.62);
         h=fract(h);
         if(h<0.25) return mix(a,b,smoothstep(0.0,0.25,h));
         if(h<0.5) return mix(b,c,smoothstep(0.25,0.5,h));
@@ -236,27 +236,37 @@ function Hero({ onContact }) {
             vec2 axis=normalize(motion+vec2(0.00001));
             vec2 delta=q-sample.xy;
             float age=sample.z;
-            float stretch=clamp(length(motion)*2.8,0.0,0.16);
+            float stretch=clamp(length(motion)*3.8,0.0,0.34);
             float along=dot(delta,axis);
             float across=dot(delta,vec2(-axis.y,axis.x));
             float shapedDistance=length(vec2(along/(1.0+stretch),across*(1.0+stretch*0.7)));
-            float radius=0.145+age*0.045;
-            float warp=(fbm(delta*7.0+vec2(uTime*0.22+float(i)*0.7,-uTime*0.13))-0.5)*0.075;
-            float ripple=sin(along*19.0-across*8.0+uTime*1.3+float(i))*0.009;
+            float radius=0.205+0.028*sin(float(i)*1.7+sample.w*8.0)+age*0.018;
+            float warp=(fbm(delta*4.8+vec2(uTime*0.12+float(i)*0.41,-uTime*0.09))-0.5)*0.052;
+            float ripple=sin(along*11.0-across*6.0+uTime*0.8+float(i)*0.7)*0.006;
             float distanceToBlob=shapedDistance+warp+ripple;
             float body=1.0-smoothstep(radius*0.58,radius*1.22,distanceToBlob);
             float rim=exp(-pow((distanceToBlob-radius*0.78)/(radius*0.25),2.0));
             float fade=1.0-smoothstep(1.5,4.6,age);
-            float strength=(body*0.9+rim*0.1)*fade;
-            vec3 ink=palette(sample.w+age*0.035+length(motion)*0.8);
+            float strength=(body*0.94+rim*0.06)*fade;
+            vec3 ink=palette(sample.w+age*0.018+length(motion)*0.42);
+            vec2 normal=normalize(delta+vec2(0.00001));
+            vec2 lightDir=normalize(vec2(-0.42,0.62));
+            float highlight=pow(max(dot(normal,lightDir),0.0),8.0);
+            float broadHighlight=pow(max(dot(normal,normalize(vec2(-0.72,0.95))),0.0),2.5);
+            float glossy=(highlight*0.58+broadHighlight*0.16)*body*fade;
             pigment+=ink*strength;
+            pigment+=ink*glossy*0.28;
             weightSum+=strength;
             total+=strength;
+            total+=exp(-pow(distanceToBlob/(radius*1.85),2.0))*fade*0.10;
           }
         }
 
         vec3 color=pigment/max(weightSum,0.0001);
-        float alpha=smoothstep(0.015,0.72,total)*0.94;
+        float alpha=smoothstep(0.015,0.72,total)*0.96;
+        float gelLight=pow(max(0.0,1.0-length(flow)*2.4),2.0);
+        color=color*0.78+color*0.22*gelLight;
+        color+=vec3(0.42,0.55,1.0)*smoothstep(0.42,0.92,total)*0.12;
         gl_FragColor=vec4(color,alpha);
       }
     `;
