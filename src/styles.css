@@ -5941,3 +5941,199 @@ html[data-theme="dark"] .site-header {
     box-shadow: none !important;
   }
 }
+
+
+/* ===========================================================
+   EVOL / FLOWING CONTOURS
+   Remove the dotted/square grid completely. Replace it with
+   soft atmospheric light, long topographic curves and a few
+   wide orbital strokes that guide attention toward the HUD.
+   =========================================================== */
+
+/* No square lattice in the hero. The canvas is built from light and shape. */
+.hero::before {
+  background:
+    radial-gradient(ellipse at 76% 48%, rgba(124, 72, 179, .2), transparent 34%),
+    radial-gradient(ellipse at 95% 12%, rgba(176, 128, 226, .12), transparent 29%),
+    radial-gradient(ellipse at 52% 100%, rgba(92, 48, 134, .13), transparent 42%);
+  background-size: 130% 130%, 120% 120%, 110% 110%;
+  opacity: .9;
+  mask-image: radial-gradient(ellipse at 75% 50%, #000 0%, rgba(0,0,0,.9) 43%, transparent 79%);
+  animation: ambient-bloom 18s ease-in-out infinite alternate;
+}
+.hero-tech-grid {
+  opacity: .74;
+  background:
+    repeating-radial-gradient(ellipse at 74% 51%,
+      transparent 0 38px,
+      rgba(190, 151, 231, .075) 39px 40px,
+      transparent 41px 68px),
+    linear-gradient(118deg,
+      transparent 0 48%,
+      rgba(182, 135, 225, .075) 48.1%,
+      transparent 48.35% 68%,
+      rgba(182, 135, 225, .05) 68.15%,
+      transparent 68.4% 100%);
+  background-size: 100% 100%, 100% 100%;
+  background-position: center;
+  mask-image: radial-gradient(ellipse at 77% 50%, #000 0%, rgba(0,0,0,.72) 48%, transparent 82%);
+}
+.hero-tech-grid::before {
+  position: absolute;
+  top: 50%;
+  left: 75%;
+  width: min(61vw, 820px);
+  aspect-ratio: 1.28;
+  border: 1px solid rgba(187, 145, 231, .21);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 20px rgba(170, 123, 218, .025),
+    0 0 0 44px rgba(170, 123, 218, .022),
+    0 0 0 76px rgba(170, 123, 218, .018),
+    inset 0 0 55px rgba(158, 105, 207, .045);
+  content: '';
+  transform: translate(-50%, -50%) rotate(-23deg);
+  animation: contour-orbit 54s ease-in-out infinite alternate;
+}
+.hero-tech-grid::after {
+  position: absolute;
+  top: 47%;
+  left: 78%;
+  width: min(49vw, 670px);
+  height: min(25vw, 330px);
+  border: 1px solid rgba(198, 161, 237, .15);
+  border-radius: 50%;
+  box-shadow: 0 0 0 16px rgba(184, 141, 229, .025), 0 0 0 37px rgba(184, 141, 229, .018);
+  content: '';
+  transform: translate(-50%, -50%) rotate(28deg);
+  animation: contour-orbit-reverse 68s ease-in-out infinite alternate;
+}
+.hero-circuit-lines {
+  opacity: .64;
+  mask-image: linear-gradient(90deg, transparent 22%, rgba(0,0,0,.45) 47%, #000 100%);
+}
+.circuit-trace {
+  border-top-color: rgba(179, 132, 224, .36);
+  border-right-color: rgba(179, 132, 224, .24);
+  filter: drop-shadow(0 0 7px rgba(142, 83, 220, .36));
+}
+.circuit-trace::before,
+.circuit-trace::after {
+  width: 4px;
+  height: 4px;
+  opacity: .8;
+  box-shadow: 0 0 9px rgba(174, 123, 229, .62);
+}
+@keyframes ambient-bloom {
+  from { background-position: 0% 50%, 100% 0%, 40% 100%; }
+  to { background-position: 8% 44%, 90% 8%, 54% 92%; }
+}
+@keyframes contour-orbit {
+  from { transform: translate(-50%, -50%) rotate(-23deg) scale(.98); }
+  to { transform: translate(-50%, -50%) rotate(-16deg) scale(1.035); }
+}
+@keyframes contour-orbit-reverse {
+  from { transform: translate(-50%, -50%) rotate(28deg) scale(1.02); }
+  to { transform: translate(-50%, -50%) rotate(20deg) scale(.97); }
+}
+
+/* Light theme: layered sand/lilac contour field; no dots or square grid. */
+html[data-theme="light"] .hero::before {
+  background:
+    radial-gradient(ellipse at 79% 50%, rgba(142, 91, 190, .19), transparent 35%),
+    radial-gradient(ellipse at 98% 17%, rgba(194, 158, 220, .28), transparent 33%),
+    radial-gradient(ellipse at 11% 22%, rgba(255, 253, 246, .42), transparent 37%);
+  background-size: 130% 130%, 120% 120%, 110% 110%;
+  opacity: .9;
+  mask-image: radial-gradient(ellipse at 77% 49%, #000 0%, rgba(0,0,0,.6) 51%, transparent 83%);
+}
+html[data-theme="light"] .hero-tech-grid {
+  opacity: .84;
+  background:
+    repeating-radial-gradient(ellipse at 76% 50%,
+      transparent 0 39px,
+      rgba(111, 72, 151, .08) 40px 41px,
+      transparent 42px 69px),
+    linear-gradient(122deg,
+      transparent 0 48%,
+      rgba(123, 83, 160, .095) 48.1%,
+      transparent 48.35% 68%,
+      rgba(123, 83, 160, .065) 68.15%,
+      transparent 68.4% 100%);
+  mask-image: radial-gradient(ellipse at 77% 50%, #000 0%, rgba(0,0,0,.72) 48%, transparent 82%);
+}
+html[data-theme="light"] .hero-tech-grid::before {
+  border-color: rgba(106, 69, 145, .22);
+  box-shadow:
+    0 0 0 20px rgba(133, 86, 174, .035),
+    0 0 0 44px rgba(133, 86, 174, .026),
+    0 0 0 76px rgba(133, 86, 174, .019),
+    inset 0 0 55px rgba(133, 86, 174, .055);
+}
+html[data-theme="light"] .hero-tech-grid::after {
+  border-color: rgba(111, 73, 151, .19);
+  box-shadow: 0 0 0 16px rgba(133, 86, 174, .035), 0 0 0 37px rgba(133, 86, 174, .025);
+}
+html[data-theme="light"] .hero::after {
+  background:
+    repeating-radial-gradient(ellipse at 83% 51%,
+      transparent 0 40px,
+      rgba(105, 69, 142, .065) 41px 42px,
+      transparent 43px 70px),
+    linear-gradient(128deg, transparent 31%, rgba(255,255,255,.13) 50%, transparent 67%);
+  opacity: .58;
+  mask-image: radial-gradient(ellipse at 81% 51%, #000 0%, rgba(0,0,0,.72) 46%, transparent 77%);
+}
+html[data-theme="light"] .hero-circuit-lines {
+  opacity: .45;
+  mask-image: linear-gradient(90deg, transparent 27%, rgba(0,0,0,.34) 48%, #000 100%);
+}
+
+/* Mobile: keep the waves behind the HUD, away from the copy. */
+@media (max-width: 760px) {
+  .hero::before {
+    inset: 0;
+    mask-image: radial-gradient(ellipse at 75% 75%, #000 0%, rgba(0,0,0,.74) 42%, transparent 78%);
+  }
+  .hero-tech-grid {
+    opacity: .58;
+    background:
+      repeating-radial-gradient(ellipse at 77% 76%,
+        transparent 0 27px,
+        rgba(190,151,231,.07) 28px 29px,
+        transparent 30px 51px);
+    mask-image: radial-gradient(ellipse at 77% 77%, #000 0%, rgba(0,0,0,.76) 44%, transparent 79%);
+  }
+  .hero-tech-grid::before {
+    left: 76%;
+    width: 94vw;
+    max-width: 460px;
+  }
+  .hero-tech-grid::after {
+    left: 78%;
+    width: 78vw;
+    height: 42vw;
+  }
+  .hero-circuit-lines { opacity: .28; }
+  html[data-theme="light"] .hero::before {
+    mask-image: radial-gradient(ellipse at 77% 76%, #000 0%, rgba(0,0,0,.72) 45%, transparent 80%);
+  }
+  html[data-theme="light"] .hero-tech-grid {
+    opacity: .68;
+    background:
+      repeating-radial-gradient(ellipse at 77% 76%,
+        transparent 0 28px,
+        rgba(111,72,151,.075) 29px 30px,
+        transparent 31px 52px);
+  }
+  html[data-theme="light"] .hero-circuit-lines { opacity: .23; }
+}
+
+/* Honour reduced motion while retaining the static contours. */
+@media (prefers-reduced-motion: reduce) {
+  .hero::before,
+  .hero-tech-grid::before,
+  .hero-tech-grid::after {
+    animation: none !important;
+  }
+}
