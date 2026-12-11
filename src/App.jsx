@@ -157,30 +157,30 @@ function WatercolorCursor() {
     let height = 1;
     let dpr = 1;
     let raf = 0;
-    let lastFrame = 0;
-    let elapsed = 0;
-    let previous = null;
-    let previousTime = 0;
+    let previousFrame = 0;
+    let time = 0;
+    let previousPointer = null;
+    let previousPointerTime = 0;
     let strokeStartedAt = 0;
     let lastPointerMove = 0;
-    let lastBlobAt = 0;
     let pointerTarget = null;
     let cursor = null;
     let pointerAngle = 0;
     let pointerSpeed = 0;
-    let slowAmount = 0;
+    let smoothedSlow = 0.5;
+    let lastAccentAt = 0;
 
-    const trail = [];
-    const droplets = [];
+    const stains = [];
     const palette = [
-      [53, 142, 255],
-      [91, 104, 239],
-      [133, 87, 226],
-      [194, 91, 208],
-      [235, 113, 181],
-      [74, 190, 218],
-      [92, 161, 239],
-      [157, 121, 232],
+      [54, 119, 239],
+      [91, 94, 224],
+      [133, 87, 218],
+      [177, 91, 211],
+      [220, 91, 185],
+      [238, 116, 172],
+      [68, 173, 211],
+      [89, 143, 235],
+      [115, 111, 226],
     ];
 
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -191,18 +191,27 @@ function WatercolorCursor() {
     };
     const rgba = (color, alpha) =>
       'rgba(' + color[0] + ',' + color[1] + ',' + color[2] + ',' + alpha + ')';
-    const colorIndexForAngle = (angle) => {
-      const turn = ((angle + Math.PI) / (Math.PI * 2) + 1) % 1;
-      return Math.floor(turn * palette.length) % palette.length;
-    };
-    const colorBetween = (a, b, amount) => [
+    const colorMix = (a, b, amount) => [
       Math.round(mix(a[0], b[0], amount)),
       Math.round(mix(a[1], b[1], amount)),
       Math.round(mix(a[2], b[2], amount)),
     ];
 
+    const colorsForDirection = (angle) => {
+      const position = ((angle + Math.PI) / (Math.PI * 2)) * palette.length;
+      const base = Math.floor(position);
+      const blend = position - base;
+      const first = palette[(base % palette.length + palette.length) % palette.length];
+      const second = palette[(base + 1) % palette.length];
+      const third = palette[(base + 3) % palette.length];
+      return {
+        primary: colorMix(first, second, blend),
+        secondary: colorMix(second, third, 0.38 + blend * 0.18),
+      };
+    };
+
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.4);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.35);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.max(1, Math.round(width * dpr));
@@ -212,47 +221,37 @@ function WatercolorCursor() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const addDroplet = (x, y, angle, speed, radius, colorIndex) => {
-      const behind = 0.55 + Math.random() * 0.7;
-      const side = (Math.random() - 0.5) * 2;
-      const tangentX = Math.cos(angle);
-      const tangentY = Math.sin(angle);
-      const normalX = -tangentY;
-      const normalY = tangentX;
-      droplets.push({
-        x: x - tangentX * radius * behind + normalX * side * radius * 0.34,
-        y: y - tangentY * radius * behind + normalY * side * radius * 0.34,
-        vx: -tangentX * (5 + speed * 7) + normalX * side * 8,
-        vy: -tangentY * (5 + speed * 7) + normalY * side * 8,
-        radius: radius * (0.48 + Math.random() * 0.34),
-        age: 0,
-        life: 2.5 + Math.random() * 1.25,
-        angle: angle + side * 0.7,
-        phase: Math.random() * Math.PI * 2,
-        colorIndex: colorIndex,
-      });
-      if (droplets.length > 42) droplets.shift();
-    };
+    const addStain = (x, y, angle, speed, strokeDuration) => {
+      const speedAmount = smoothstep(0.12, 1.2, speed);
+      const slowAmount = 1 - speedAmount;
+      const sustained = smoothstep(220, 2200, strokeDuration);
+      const colors = colorsForDirection(angle);
+      const baseRadius = 57 + slowAmount * 42 + sustained * 31 + Math.random() * 18;
+      const stretch = 1.08 + speedAmount * 0.72 + Math.random() * 0.18;
+      const widthFactor = 0.72 + slowAmount * 0.24;
 
-    const addTrailPoint = (x, y, speed, angle, strokeDuration) => {
-      // A quick flick stays narrow; a slow, sustained movement opens into a broad wash.
-      const slow = 1 - smoothstep(0.12, 1.18, speed);
-      const sustained = smoothstep(180, 2100, strokeDuration);
-      const radius = 23 + slow * (37 + sustained * 72) + Math.random() * 10;
-      trail.push({
+      stains.push({
         x,
         y,
-        radius,
+        vx: -Math.cos(angle) * (1.3 + speedAmount * 4) + (Math.random() - 0.5) * 2.5,
+        vy: -Math.sin(angle) * (1.3 + speedAmount * 4) + (Math.random() - 0.5) * 2.5,
+        radius: baseRadius,
+        stretch,
+        widthFactor,
+        angle: angle + (Math.random() - 0.5) * 0.24,
+        primary: colors.primary,
+        secondary: colors.secondary,
         age: 0,
-        life: 2.8 + Math.random() * 1.05,
+        life: 4.8 + Math.random() * 2.2,
         phase: Math.random() * Math.PI * 2,
-        angle,
-        colorIndex: colorIndexForAngle(angle),
+        wobble: 0.7 + Math.random() * 0.7,
+        strength: 0.09 + Math.random() * 0.035,
       });
-      if (trail.length > 380) trail.splice(0, trail.length - 380);
+
+      if (stains.length > 190) stains.splice(0, stains.length - 190);
     };
 
-    const onMove = (event) => {
+    const onPointerMove = (event) => {
       const coalesced = typeof event.getCoalescedEvents === 'function'
         ? event.getCoalescedEvents()
         : [];
@@ -261,201 +260,93 @@ function WatercolorCursor() {
       for (const sample of samples) {
         const x = sample.clientX;
         const y = sample.clientY;
-        const moveTime = sample.timeStamp || performance.now();
+        const stamp = sample.timeStamp || performance.now();
 
-        if (!previous) {
-          previous = { x, y };
-          previousTime = moveTime;
-          strokeStartedAt = moveTime;
-          lastPointerMove = moveTime;
-          pointerTarget = { x, y };
+        pointerTarget = { x, y };
+        lastPointerMove = stamp;
+
+        if (!previousPointer) {
+          previousPointer = { x, y };
+          previousPointerTime = stamp;
+          strokeStartedAt = stamp;
           cursor = { x, y, vx: 0, vy: 0 };
-          addTrailPoint(x, y, 0, pointerAngle, 0);
+          addStain(x, y, pointerAngle, 0, 0);
           continue;
         }
 
-        const dx = x - previous.x;
-        const dy = y - previous.y;
+        const dx = x - previousPointer.x;
+        const dy = y - previousPointer.y;
         const distance = Math.hypot(dx, dy);
-        const deltaTime = Math.max(1, moveTime - previousTime);
+        const delta = Math.max(1, stamp - previousPointerTime);
 
-        pointerTarget = { x, y };
-        lastPointerMove = moveTime;
+        if (distance > 0.4) {
+          if (stamp - previousPointerTime > 210) strokeStartedAt = stamp;
 
-        if (distance > 0.35) {
-          if (deltaTime > 230) strokeStartedAt = moveTime;
-
-          const speed = distance / deltaTime;
+          const speed = distance / delta;
           const angle = Math.atan2(dy, dx);
+          const duration = Math.max(0, stamp - strokeStartedAt);
           pointerAngle = angle;
           pointerSpeed = speed;
 
-          const strokeDuration = Math.max(0, moveTime - strokeStartedAt);
-          // The ribbon is a continuous mesh, so even widely spaced pointer events cannot leave stamp-sized holes.
-          const steps = Math.min(220, Math.max(1, Math.ceil(distance / 8)));
+          // Place overlapping washes along the exact pointer path; no isolated dots or gaps.
+          const steps = Math.min(180, Math.max(1, Math.ceil(distance / 13)));
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
-            const px = mix(previous.x, x, t);
-            const py = mix(previous.y, y, t);
-            addTrailPoint(px, py, speed, angle, strokeDuration);
+            addStain(
+              mix(previousPointer.x, x, t),
+              mix(previousPointer.y, y, t),
+              angle,
+              speed,
+              duration
+            );
           }
 
-          const slow = 1 - smoothstep(0.12, 1.18, speed);
-          const headRadius = 30 + slow * (38 + smoothstep(180, 2100, strokeDuration) * 58);
-          const blobInterval = mix(44, 96, slow);
-          if (moveTime - lastBlobAt >= blobInterval) {
-            addDroplet(x, y, angle, speed, headRadius, colorIndexForAngle(angle));
-            lastBlobAt = moveTime;
+          if (stamp - lastAccentAt > 72 && speed < 0.85) {
+            addStain(x, y, angle + (Math.random() - 0.5) * 0.8, speed * 0.72, duration + 180);
+            lastAccentAt = stamp;
           }
 
-          previous = { x, y };
-          previousTime = moveTime;
+          previousPointer = { x, y };
+          previousPointerTime = stamp;
         } else {
-          previousTime = moveTime;
+          previousPointerTime = stamp;
         }
       }
     };
 
-    const catmullRom = (p0, p1, p2, p3, t, key) => {
-      const t2 = t * t;
-      const t3 = t2 * t;
-      return 0.5 * (
-        2 * p1[key] +
-        (-p0[key] + p2[key]) * t +
-        (2 * p0[key] - 5 * p1[key] + 4 * p2[key] - p3[key]) * t2 +
-        (-p0[key] + 3 * p1[key] - 3 * p2[key] + p3[key]) * t3
-      );
-    };
-
-    const getSmoothTrail = () => {
-      if (trail.length < 2) return trail.slice();
-      const points = [];
-      for (let i = 0; i < trail.length - 1; i++) {
-        const p0 = trail[Math.max(0, i - 1)];
-        const p1 = trail[i];
-        const p2 = trail[i + 1];
-        const p3 = trail[Math.min(trail.length - 1, i + 2)];
-        for (let step = 0; step < 2; step++) {
-          const t = step / 2;
-          points.push({
-            x: catmullRom(p0, p1, p2, p3, t, 'x'),
-            y: catmullRom(p0, p1, p2, p3, t, 'y'),
-            radius: mix(p1.radius, p2.radius, t),
-            age: mix(p1.age, p2.age, t),
-            life: mix(p1.life, p2.life, t),
-            phase: mix(p1.phase, p2.phase, t),
-            colorIndex: t < 0.5 ? p1.colorIndex : p2.colorIndex,
-          });
-        }
-      }
-      points.push(trail[trail.length - 1]);
-      return points;
-    };
-
-    const traceSmoothEdge = (points, reverse, startPath) => {
-      const list = reverse ? points.slice().reverse() : points;
-      if (!list.length) return;
-      if (startPath) ctx.moveTo(list[0].x, list[0].y);
-      else ctx.lineTo(list[0].x, list[0].y);
-      for (let i = 1; i < list.length - 1; i++) {
-        const current = list[i];
-        const next = list[i + 1];
-        ctx.quadraticCurveTo(
-          current.x,
-          current.y,
-          (current.x + next.x) * 0.5,
-          (current.y + next.y) * 0.5
-        );
-      }
-      const lastPoint = list[list.length - 1];
-      ctx.lineTo(lastPoint.x, lastPoint.y);
-    };
-
-    const drawRibbonLayer = (points, widthScale, opacity, blur, phaseShift) => {
-      if (points.length < 2) return;
-
-      const left = [];
-      const right = [];
-      for (let i = 0; i < points.length; i++) {
-        const point = points[i];
-        const before = points[Math.max(0, i - 1)];
-        const after = points[Math.min(points.length - 1, i + 1)];
-        const dx = after.x - before.x;
-        const dy = after.y - before.y;
-        const length = Math.max(0.001, Math.hypot(dx, dy));
-        const tangentX = dx / length;
-        const tangentY = dy / length;
-        const normalX = -tangentY;
-        const normalY = tangentX;
-        const ageRatio = clamp(point.age / point.life, 0, 1);
-        const wave = Math.sin(elapsed * 1.08 + i * 0.075 + point.phase + phaseShift) * 0.17 +
-          Math.sin(elapsed * 0.57 - i * 0.037 + point.phase) * 0.12;
-        const spread = 1 + ageRatio * 0.48;
-        const halfWidth = Math.max(1.5, point.radius * widthScale * spread * (0.82 + wave));
-        const sideFlow = Math.sin(elapsed * 0.82 + i * 0.061 + point.phase) * point.radius * 0.13;
-        left.push({
-          x: point.x + normalX * halfWidth + tangentX * sideFlow,
-          y: point.y + normalY * halfWidth + tangentY * sideFlow,
-        });
-        right.push({
-          x: point.x - normalX * halfWidth - tangentX * sideFlow,
-          y: point.y - normalY * halfWidth - tangentY * sideFlow,
-        });
-      }
-
-      const first = points[0];
-      const last = points[points.length - 1];
-      const oldColor = palette[first.colorIndex % palette.length];
-      const headColor = palette[last.colorIndex % palette.length];
-      const middleColor = colorBetween(oldColor, headColor, 0.52);
-      const gradient = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
-      gradient.addColorStop(0, rgba(oldColor, 0));
-      gradient.addColorStop(0.12, rgba(oldColor, opacity * 0.16));
-      gradient.addColorStop(0.48, rgba(middleColor, opacity * 0.34));
-      gradient.addColorStop(0.82, rgba(headColor, opacity * 0.6));
-      gradient.addColorStop(1, rgba(headColor, opacity * 0.74));
-
-      ctx.save();
-      ctx.filter = 'blur(' + blur + 'px)';
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      traceSmoothEdge(left, false, true);
-      traceSmoothEdge(right, true, false);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-
-    const traceOrganicBlob = (blob, radiusScale, phaseShift) => {
-      const pulse = 1 + Math.sin(elapsed * 0.92 + blob.phase + phaseShift) * 0.055;
-      const rx = blob.radius * radiusScale * 1.12 * pulse;
-      const ry = blob.radius * radiusScale * (0.72 + Math.sin(elapsed * 0.65 + blob.phase) * 0.06) * pulse;
-      const rotation = blob.angle + Math.sin(elapsed * 0.42 + blob.phase) * 0.16;
+    const traceBlot = (stain, scale, phaseShift) => {
+      const radius = stain.radius * scale;
+      const rx = radius * stain.stretch;
+      const ry = radius * stain.widthFactor;
+      const rotation = stain.angle + Math.sin(time * 0.34 + stain.phase) * 0.13;
       const cosR = Math.cos(rotation);
       const sinR = Math.sin(rotation);
-      const anchors = [];
-      const count = 12;
+      const points = [];
+      const count = 11;
 
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2;
-        const deformation = 1 +
-          Math.sin(angle * 3 + blob.phase + elapsed * 0.74) * 0.13 +
-          Math.cos(angle * 5 - blob.phase * 0.7 + elapsed * 0.46) * 0.055;
-        const px = Math.cos(angle) * rx * deformation;
-        const py = Math.sin(angle) * ry * deformation;
-        anchors.push({
-          x: blob.x + px * cosR - py * sinR,
-          y: blob.y + px * sinR + py * cosR,
+        const irregularity =
+          1 +
+          Math.sin(angle * 2.7 + stain.phase + time * 0.52 + phaseShift) * 0.12 * stain.wobble +
+          Math.cos(angle * 4.9 - stain.phase * 0.74 - time * 0.31) * 0.065 +
+          Math.sin(angle * 6.1 + time * 0.19 + stain.phase) * 0.025;
+        const localX = Math.cos(angle) * rx * irregularity;
+        const localY = Math.sin(angle) * ry * irregularity;
+        points.push({
+          x: stain.x + localX * cosR - localY * sinR,
+          y: stain.y + localX * sinR + localY * cosR,
         });
       }
 
       ctx.beginPath();
-      const first = anchors[0];
-      const last = anchors[count - 1];
-      ctx.moveTo((first.x + last.x) * 0.5, (first.y + last.y) * 0.5);
+      const last = points[count - 1];
+      const first = points[0];
+      ctx.moveTo((last.x + first.x) * 0.5, (last.y + first.y) * 0.5);
+
       for (let i = 0; i < count; i++) {
-        const current = anchors[i];
-        const next = anchors[(i + 1) % count];
+        const current = points[i];
+        const next = points[(i + 1) % count];
         ctx.quadraticCurveTo(
           current.x,
           current.y,
@@ -466,64 +357,130 @@ function WatercolorCursor() {
       ctx.closePath();
     };
 
-    const drawBlob = (blob, opacityScale) => {
-      const progress = clamp(blob.age / blob.life, 0, 1);
-      const fade = Math.pow(1 - progress, 1.28) * Math.min(1, blob.age / 0.055 + 0.18);
-      const radius = blob.radius * (1 + progress * 0.48);
-      const primary = palette[blob.colorIndex % palette.length];
-      const secondary = palette[(blob.colorIndex + 2) % palette.length];
-      const tint = colorBetween(primary, secondary, 0.4);
+    const drawStain = (stain, alphaScale = 1) => {
+      const progress = clamp(stain.age / stain.life, 0, 1);
+      const fadeIn = Math.min(1, stain.age / 0.12 + 0.28);
+      const fadeOut = Math.pow(1 - progress, 1.45);
+      const breathe = 1 + Math.sin(time * 0.72 + stain.phase) * 0.035;
+      const expansion = 0.82 + smoothstep(0, 1, progress) * 0.5;
+      const baseOpacity = stain.strength * fadeIn * fadeOut * alphaScale;
+      const radiusNow = stain.radius * expansion * breathe;
+
+      const organic = {
+        ...stain,
+        radius: radiusNow,
+      };
 
       ctx.save();
-      ctx.globalAlpha = fade * opacityScale;
-      ctx.filter = 'blur(23px)';
-      traceOrganicBlob({ ...blob, radius }, 1.18, 0);
-      const glow = ctx.createRadialGradient(blob.x, blob.y, radius * 0.05, blob.x, blob.y, radius * 1.38);
-      glow.addColorStop(0, rgba(primary, 0.42));
-      glow.addColorStop(0.42, rgba(tint, 0.28));
-      glow.addColorStop(0.8, rgba(secondary, 0.095));
-      glow.addColorStop(1, rgba(secondary, 0));
-      ctx.fillStyle = glow;
+      ctx.translate(stain.x, stain.y);
+      ctx.translate(-stain.x, -stain.y);
+      ctx.globalCompositeOperation = 'source-over';
+
+      // The first veil is a broad, feathered wash with an uneven watercolor contour.
+      ctx.globalAlpha = baseOpacity * 0.6;
+      ctx.filter = 'blur(' + Math.max(13, radiusNow * 0.24) + 'px)';
+      traceBlot(organic, 1.28, 0.3);
+      const outer = ctx.createRadialGradient(
+        stain.x - Math.cos(stain.angle) * radiusNow * 0.15,
+        stain.y - Math.sin(stain.angle) * radiusNow * 0.15,
+        radiusNow * 0.08,
+        stain.x,
+        stain.y,
+        radiusNow * 1.55
+      );
+      outer.addColorStop(0, rgba(stain.primary, 0.55));
+      outer.addColorStop(0.38, rgba(stain.primary, 0.32));
+      outer.addColorStop(0.7, rgba(stain.secondary, 0.16));
+      outer.addColorStop(1, rgba(stain.secondary, 0));
+      ctx.fillStyle = outer;
       ctx.fill();
 
-      ctx.globalAlpha = fade * opacityScale * 0.72;
-      ctx.filter = 'blur(9px)';
-      traceOrganicBlob({ ...blob, radius: radius * 0.78, phase: blob.phase + 1.1 }, 0.92, 0.6);
-      const body = ctx.createRadialGradient(
-        blob.x - radius * 0.18,
-        blob.y - radius * 0.2,
-        radius * 0.03,
-        blob.x,
-        blob.y,
-        radius * 0.94
+      // A second, slightly sharper pigment layer creates depth without a hard outline.
+      ctx.globalAlpha = baseOpacity * 0.54;
+      ctx.filter = 'blur(' + Math.max(5, radiusNow * 0.09) + 'px)';
+      traceBlot(organic, 0.84, 1.2);
+      const pigment = ctx.createRadialGradient(
+        stain.x + radiusNow * 0.12,
+        stain.y - radiusNow * 0.08,
+        radiusNow * 0.025,
+        stain.x,
+        stain.y,
+        radiusNow * 1.08
       );
-      body.addColorStop(0, rgba(secondary, 0.3));
-      body.addColorStop(0.56, rgba(primary, 0.2));
-      body.addColorStop(1, rgba(primary, 0));
-      ctx.fillStyle = body;
+      pigment.addColorStop(0, rgba(stain.secondary, 0.31));
+      pigment.addColorStop(0.43, rgba(stain.primary, 0.26));
+      pigment.addColorStop(0.78, rgba(stain.primary, 0.1));
+      pigment.addColorStop(1, rgba(stain.primary, 0));
+      ctx.fillStyle = pigment;
+      ctx.fill();
+
+      // A small translucent pigment bloom follows the current flow direction.
+      ctx.globalAlpha = baseOpacity * 0.26;
+      ctx.filter = 'blur(3px)';
+      const coreRadius = radiusNow * 0.58;
+      const core = ctx.createRadialGradient(
+        stain.x - radiusNow * 0.13,
+        stain.y - radiusNow * 0.1,
+        0,
+        stain.x,
+        stain.y,
+        coreRadius
+      );
+      core.addColorStop(0, rgba(stain.primary, 0.34));
+      core.addColorStop(0.66, rgba(stain.secondary, 0.12));
+      core.addColorStop(1, rgba(stain.secondary, 0));
+      traceBlot(organic, 0.58, 2.1);
+      ctx.fillStyle = core;
       ctx.fill();
       ctx.restore();
     };
 
-    const onVisibility = () => {
+    const drawCursorCloud = (now) => {
+      if (!cursor || !pointerTarget) return;
+      const idle = Math.max(0, now - lastPointerMove);
+      const fade = Math.pow(1 - clamp(idle / 3300, 0, 1), 1.15);
+      if (fade <= 0.001) return;
+
+      const sustained = smoothstep(180, 2300, now - strokeStartedAt);
+      const radius = 72 + smoothedSlow * (35 + sustained * 42);
+      const colors = colorsForDirection(pointerAngle);
+      const cloud = {
+        x: cursor.x,
+        y: cursor.y,
+        radius,
+        stretch: 1.1 + Math.min(Math.hypot(cursor.vx, cursor.vy) / 180, 0.55),
+        widthFactor: 0.8,
+        angle: pointerAngle,
+        primary: colors.primary,
+        secondary: colors.secondary,
+        phase: time * 0.5,
+        wobble: 1,
+        age: 0.18,
+        life: 2.2,
+        strength: 0.11,
+      };
+      drawStain(cloud, fade * 1.15);
+    };
+
+    const onVisibilityChange = () => {
       if (document.hidden) {
         if (raf) window.cancelAnimationFrame(raf);
         raf = 0;
-        lastFrame = 0;
+        previousFrame = 0;
       } else if (!raf) {
         raf = window.requestAnimationFrame(render);
       }
     };
 
     const render = (now) => {
-      const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.032) : 1 / 60;
-      lastFrame = now;
-      elapsed += dt;
+      const dt = previousFrame ? Math.min((now - previousFrame) / 1000, 0.032) : 1 / 60;
+      previousFrame = now;
+      time += dt;
 
       if (pointerTarget && cursor) {
-        // A damped spring makes the denser liquid mass follow just behind the physical pointer.
-        const spring = 46;
-        const damping = 11.5;
+        // Soft spring lag: the pigment mass keeps moving after the pointer has stopped.
+        const spring = 34;
+        const damping = 10.2;
         const ax = (pointerTarget.x - cursor.x) * spring - cursor.vx * damping;
         const ay = (pointerTarget.y - cursor.y) * spring - cursor.vy * damping;
         cursor.vx += ax * dt;
@@ -532,76 +489,51 @@ function WatercolorCursor() {
         cursor.y += cursor.vy * dt;
       }
 
-      const idleFor = lastPointerMove ? Math.max(0, now - lastPointerMove) : 0;
-      const targetSlow = idleFor > 120 ? 1 : 1 - smoothstep(0.12, 1.18, pointerSpeed);
-      slowAmount = mix(slowAmount, targetSlow, clamp(dt * 3.2, 0, 1));
-
-      for (let i = trail.length - 1; i >= 0; i--) {
-        const point = trail[i];
-        point.age += dt;
-        const ageRatio = clamp(point.age / point.life, 0, 1);
-        point.x += Math.sin(elapsed * 0.38 + point.phase) * dt * (0.5 + ageRatio * 1.15);
-        point.y += Math.cos(elapsed * 0.34 + point.phase * 1.2) * dt * (0.5 + ageRatio * 1.15);
-        if (point.age >= point.life) trail.splice(i, 1);
-      }
-
-      for (let i = droplets.length - 1; i >= 0; i--) {
-        const blob = droplets[i];
-        blob.age += dt;
-        const swirl = elapsed * 0.72 + blob.phase;
-        blob.vx += Math.cos(swirl) * dt * 2.4;
-        blob.vy += Math.sin(swirl * 0.83) * dt * 2.4;
-        blob.x += blob.vx * dt;
-        blob.y += blob.vy * dt;
-        const damping = Math.exp(-dt * 0.62);
-        blob.vx *= damping;
-        blob.vy *= damping;
-        if (blob.age >= blob.life) droplets.splice(i, 1);
-      }
+      const idle = lastPointerMove ? now - lastPointerMove : 0;
+      const speedSlow = 1 - smoothstep(0.1, 1.2, pointerSpeed);
+      const slowTarget = idle > 130 ? 1 : speedSlow;
+      smoothedSlow = mix(smoothedSlow, slowTarget, clamp(dt * 2.8, 0, 1));
 
       ctx.clearRect(0, 0, width, height);
 
-      if (trail.length > 1) {
-        const smoothTrail = getSmoothTrail();
-        drawRibbonLayer(smoothTrail, 1.52, 0.8, 28, 0.1);
-        drawRibbonLayer(smoothTrail, 0.98, 0.72, 13, 0.8);
-        drawRibbonLayer(smoothTrail, 0.48, 0.48, 4, 1.7);
+      for (let i = stains.length - 1; i >= 0; i--) {
+        const stain = stains[i];
+        stain.age += dt;
+        const ageRatio = clamp(stain.age / stain.life, 0, 1);
+        stain.x += stain.vx * dt + Math.sin(time * 0.38 + stain.phase) * dt * 1.7;
+        stain.y += stain.vy * dt + Math.cos(time * 0.32 + stain.phase * 1.3) * dt * 1.7;
+        stain.vx *= Math.exp(-dt * 0.7);
+        stain.vy *= Math.exp(-dt * 0.7);
+
+        if (ageRatio >= 1) {
+          stains.splice(i, 1);
+          continue;
+        }
+
+        if (
+          stain.x > -stain.radius * 3 && stain.x < width + stain.radius * 3 &&
+          stain.y > -stain.radius * 3 && stain.y < height + stain.radius * 3
+        ) {
+          drawStain(stain);
+        }
       }
 
-      for (const blob of droplets) drawBlob(blob, 0.9);
-
-      if (cursor && idleFor < 2150) {
-        const sustained = smoothstep(180, 2100, now - strokeStartedAt);
-        const headRadius = 31 + slowAmount * (38 + sustained * 56);
-        const headAlpha = Math.pow(1 - clamp(idleFor / 2150, 0, 1), 0.8);
-        drawBlob({
-          x: cursor.x,
-          y: cursor.y,
-          vx: cursor.vx,
-          vy: cursor.vy,
-          radius: headRadius,
-          age: idleFor / 1000 * 0.12,
-          life: 1.8,
-          angle: pointerAngle,
-          phase: elapsed * 0.28,
-          colorIndex: colorIndexForAngle(pointerAngle),
-        }, headAlpha * 1.25);
-      }
-
+      drawCursorCloud(now);
       raf = window.requestAnimationFrame(render);
     };
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
     raf = window.requestAnimationFrame(render);
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onMove);
-      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      stains.length = 0;
     };
   }, []);
 
