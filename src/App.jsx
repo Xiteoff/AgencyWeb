@@ -150,146 +150,444 @@ function WatercolorCursor() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', { alpha: true });
+    const ctx = canvas?.getContext('2d', { alpha: true, desynchronized: true });
     if (!canvas || !ctx || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
 
-    let width = 1, height = 1, raf = 0, last = 0, elapsed = 0;
+    let width = 1;
+    let height = 1;
+    let dpr = 1;
+    let raf = 0;
+    let lastFrame = 0;
+    let elapsed = 0;
     let previous = null;
-    let previousMoveTime = 0;
+    let previousTime = 0;
     let strokeStartedAt = 0;
-    const blooms = [];
+    let lastPointerMove = 0;
+    let lastBlobAt = 0;
+    let pointerTarget = null;
+    let cursor = null;
+    let pointerAngle = 0;
+    let pointerSpeed = 0;
+    let slowAmount = 0;
+
+    const trail = [];
+    const droplets = [];
     const palette = [
-      [102, 91, 232], [83, 151, 235], [91, 202, 220],
-      [174, 123, 224], [224, 123, 190], [133, 111, 218],
+      [53, 142, 255],
+      [91, 104, 239],
+      [133, 87, 226],
+      [194, 91, 208],
+      [235, 113, 181],
+      [74, 190, 218],
+      [92, 161, 239],
+      [157, 121, 232],
+    ];
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const mix = (a, b, amount) => a + (b - a) * amount;
+    const smoothstep = (a, b, value) => {
+      const t = clamp((value - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const rgba = (color, alpha) =>
+      'rgba(' + color[0] + ',' + color[1] + ',' + color[2] + ',' + alpha + ')';
+    const colorIndexForAngle = (angle) => {
+      const turn = ((angle + Math.PI) / (Math.PI * 2) + 1) % 1;
+      return Math.floor(turn * palette.length) % palette.length;
+    };
+    const colorBetween = (a, b, amount) => [
+      Math.round(mix(a[0], b[0], amount)),
+      Math.round(mix(a[1], b[1], amount)),
+      Math.round(mix(a[2], b[2], amount)),
     ];
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.4);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const addBloom = (x, y, speed, strokeDuration) => {
-      const color = palette[Math.floor(Math.random() * palette.length)];
-      // Fast flicks stay tight; a sustained, controlled stroke gradually blooms wider.
-      const speedFactor = Math.max(0, Math.min(1, (0.95 - speed) / 0.8));
-      const durationFactor = Math.max(0, Math.min(1, strokeDuration / 2400));
-      const radius = 27 + speedFactor * 34 + durationFactor * 108 + Math.random() * 18;
-      blooms.push({
-        x, y, radius, color,
-        rotation: Math.random() * Math.PI * 2,
-        driftX: (Math.random() - 0.5) * 7,
-        driftY: (Math.random() - 0.5) * 7,
+    const addDroplet = (x, y, angle, speed, radius, colorIndex) => {
+      const behind = 0.55 + Math.random() * 0.7;
+      const side = (Math.random() - 0.5) * 2;
+      const tangentX = Math.cos(angle);
+      const tangentY = Math.sin(angle);
+      const normalX = -tangentY;
+      const normalY = tangentX;
+      droplets.push({
+        x: x - tangentX * radius * behind + normalX * side * radius * 0.34,
+        y: y - tangentY * radius * behind + normalY * side * radius * 0.34,
+        vx: -tangentX * (5 + speed * 7) + normalX * side * 8,
+        vy: -tangentY * (5 + speed * 7) + normalY * side * 8,
+        radius: radius * (0.48 + Math.random() * 0.34),
         age: 0,
-        life: 6.2 + Math.random() * 2.0,
-        strength: 0.075 + Math.random() * 0.055,
+        life: 2.5 + Math.random() * 1.25,
+        angle: angle + side * 0.7,
+        phase: Math.random() * Math.PI * 2,
+        colorIndex: colorIndex,
       });
-      if (blooms.length > 260) blooms.splice(0, blooms.length - 260);
+      if (droplets.length > 42) droplets.shift();
+    };
+
+    const addTrailPoint = (x, y, speed, angle, strokeDuration) => {
+      // A quick flick stays narrow; a slow, sustained movement opens into a broad wash.
+      const slow = 1 - smoothstep(0.12, 1.18, speed);
+      const sustained = smoothstep(180, 2100, strokeDuration);
+      const radius = 23 + slow * (37 + sustained * 72) + Math.random() * 10;
+      trail.push({
+        x,
+        y,
+        radius,
+        age: 0,
+        life: 2.8 + Math.random() * 1.05,
+        phase: Math.random() * Math.PI * 2,
+        angle,
+        colorIndex: colorIndexForAngle(angle),
+      });
+      if (trail.length > 380) trail.splice(0, trail.length - 380);
     };
 
     const onMove = (event) => {
-      const samples = typeof event.getCoalescedEvents === 'function'
+      const coalesced = typeof event.getCoalescedEvents === 'function'
         ? event.getCoalescedEvents()
-        : [event];
-      for (const sample of samples.length ? samples : [event]) {
+        : [];
+      const samples = coalesced.length ? coalesced : [event];
+
+      for (const sample of samples) {
         const x = sample.clientX;
         const y = sample.clientY;
         const moveTime = sample.timeStamp || performance.now();
+
         if (!previous) {
           previous = { x, y };
-          previousMoveTime = moveTime;
+          previousTime = moveTime;
           strokeStartedAt = moveTime;
-          addBloom(x, y, 0, 0);
+          lastPointerMove = moveTime;
+          pointerTarget = { x, y };
+          cursor = { x, y, vx: 0, vy: 0 };
+          addTrailPoint(x, y, 0, pointerAngle, 0);
           continue;
         }
 
         const dx = x - previous.x;
         const dy = y - previous.y;
         const distance = Math.hypot(dx, dy);
-        const deltaTime = Math.max(1, moveTime - previousMoveTime);
-        if (distance > 0.5) {
-          if (moveTime - previousMoveTime > 190) strokeStartedAt = moveTime;
+        const deltaTime = Math.max(1, moveTime - previousTime);
+
+        pointerTarget = { x, y };
+        lastPointerMove = moveTime;
+
+        if (distance > 0.35) {
+          if (deltaTime > 230) strokeStartedAt = moveTime;
+
           const speed = distance / deltaTime;
+          const angle = Math.atan2(dy, dx);
+          pointerAngle = angle;
+          pointerSpeed = speed;
+
           const strokeDuration = Math.max(0, moveTime - strokeStartedAt);
-          // Dense interpolation prevents holes between pointer events, including fast flicks.
-          const count = Math.max(1, Math.ceil(distance / 6));
-          for (let i = 1; i <= count; i++) {
-            const t = i / count;
-            addBloom(
-              previous.x + dx * t,
-              previous.y + dy * t,
-              speed,
-              strokeDuration
-            );
+          // The ribbon is a continuous mesh, so even widely spaced pointer events cannot leave stamp-sized holes.
+          const steps = Math.min(220, Math.max(1, Math.ceil(distance / 8)));
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            const px = mix(previous.x, x, t);
+            const py = mix(previous.y, y, t);
+            addTrailPoint(px, py, speed, angle, strokeDuration);
           }
+
+          const slow = 1 - smoothstep(0.12, 1.18, speed);
+          const headRadius = 30 + slow * (38 + smoothstep(180, 2100, strokeDuration) * 58);
+          const blobInterval = mix(44, 96, 1 - slow);
+          if (moveTime - lastBlobAt >= blobInterval) {
+            addDroplet(x, y, angle, speed, headRadius, colorIndexForAngle(angle));
+            lastBlobAt = moveTime;
+          }
+
           previous = { x, y };
-          previousMoveTime = moveTime;
+          previousTime = moveTime;
+        } else {
+          previousTime = moveTime;
         }
       }
     };
 
-    const drawWash = (bloom, offsetX, offsetY, radius, alpha, color) => {
-      const gradient = ctx.createRadialGradient(
-        bloom.x + offsetX, bloom.y + offsetY, radius * 0.04,
-        bloom.x + offsetX, bloom.y + offsetY, radius
+    const catmullRom = (p0, p1, p2, p3, t, key) => {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return 0.5 * (
+        2 * p1[key] +
+        (-p0[key] + p2[key]) * t +
+        (2 * p0[key] - 5 * p1[key] + 4 * p2[key] - p3[key]) * t2 +
+        (-p0[key] + 3 * p1[key] - 3 * p2[key] + p3[key]) * t3
       );
-      gradient.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},${alpha})`);
-      gradient.addColorStop(0.34, `rgba(${color[0]},${color[1]},${color[2]},${alpha * 0.72})`);
-      gradient.addColorStop(0.7, `rgba(${color[0]},${color[1]},${color[2]},${alpha * 0.22})`);
-      gradient.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
-      ctx.fillStyle = gradient;
-      ctx.fillRect(bloom.x + offsetX - radius, bloom.y + offsetY - radius, radius * 2, radius * 2);
     };
 
-    const render = (now) => {
-      const dt = last ? Math.min((now - last) / 1000, 0.04) : 0.016;
-      last = now;
-      elapsed += dt;
-      ctx.clearRect(0, 0, width, height);
-      ctx.globalCompositeOperation = 'source-over';
-
-      for (let i = blooms.length - 1; i >= 0; i--) {
-        const bloom = blooms[i];
-        bloom.age += dt;
-        bloom.x += (bloom.driftX + Math.sin(elapsed * 0.42 + bloom.rotation) * 1.8) * dt;
-        bloom.y += (bloom.driftY + Math.cos(elapsed * 0.36 + bloom.rotation) * 1.8) * dt;
-        const progress = bloom.age / bloom.life;
-        if (progress >= 1) {
-          blooms.splice(i, 1);
-          continue;
+    const getSmoothTrail = () => {
+      if (trail.length < 2) return trail.slice();
+      const points = [];
+      for (let i = 0; i < trail.length - 1; i++) {
+        const p0 = trail[Math.max(0, i - 1)];
+        const p1 = trail[i];
+        const p2 = trail[i + 1];
+        const p3 = trail[Math.min(trail.length - 1, i + 2)];
+        for (let step = 0; step < 2; step++) {
+          const t = step / 2;
+          points.push({
+            x: catmullRom(p0, p1, p2, p3, t, 'x'),
+            y: catmullRom(p0, p1, p2, p3, t, 'y'),
+            radius: mix(p1.radius, p2.radius, t),
+            age: mix(p1.age, p2.age, t),
+            life: mix(p1.life, p2.life, t),
+            phase: mix(p1.phase, p2.phase, t),
+            colorIndex: t < 0.5 ? p1.colorIndex : p2.colorIndex,
+          });
         }
-        const fadeIn = Math.min(1, bloom.age / 0.22);
-        const fadeOut = Math.pow(1 - progress, 1.25);
-        const pulse = 0.94 + Math.sin(elapsed * 0.8 + bloom.rotation) * 0.06;
-        const alpha = bloom.strength * fadeIn * fadeOut * pulse;
-        const spread = 0.72 + Math.pow(progress, 0.72) * 0.92;
-        const breathing = 1 + Math.sin(elapsed * 0.55 + bloom.rotation) * 0.025;
-        const r = bloom.radius * spread * breathing;
-        const c = bloom.color;
-        const secondary = palette[(palette.indexOf(c) + 2) % palette.length];
-        ctx.save();
-        ctx.globalCompositeOperation = 'multiply';
-        drawWash(bloom, Math.cos(bloom.rotation) * r * 0.18, Math.sin(bloom.rotation) * r * 0.12, r * 1.18, alpha * 0.82, c);
-        drawWash(bloom, -Math.sin(bloom.rotation) * r * 0.24, Math.cos(bloom.rotation) * r * 0.2, r * 0.84, alpha * 0.58, secondary);
-        drawWash(bloom, Math.sin(bloom.rotation * 1.7) * r * 0.32, -Math.cos(bloom.rotation * 1.3) * r * 0.18, r * 0.62, alpha * 0.4, c);
-        ctx.restore();
       }
-      raf = window.requestAnimationFrame(render);
+      points.push(trail[trail.length - 1]);
+      return points;
+    };
+
+    const traceSmoothEdge = (points, reverse) => {
+      const list = reverse ? points.slice().reverse() : points;
+      if (!list.length) return;
+      ctx.moveTo(list[0].x, list[0].y);
+      for (let i = 1; i < list.length - 1; i++) {
+        const current = list[i];
+        const next = list[i + 1];
+        ctx.quadraticCurveTo(
+          current.x,
+          current.y,
+          (current.x + next.x) * 0.5,
+          (current.y + next.y) * 0.5
+        );
+      }
+      const lastPoint = list[list.length - 1];
+      ctx.lineTo(lastPoint.x, lastPoint.y);
+    };
+
+    const drawRibbonLayer = (points, widthScale, opacity, blur, phaseShift) => {
+      if (points.length < 2) return;
+
+      const left = [];
+      const right = [];
+      for (let i = 0; i < points.length; i++) {
+        const point = points[i];
+        const before = points[Math.max(0, i - 1)];
+        const after = points[Math.min(points.length - 1, i + 1)];
+        const dx = after.x - before.x;
+        const dy = after.y - before.y;
+        const length = Math.max(0.001, Math.hypot(dx, dy));
+        const tangentX = dx / length;
+        const tangentY = dy / length;
+        const normalX = -tangentY;
+        const normalY = tangentX;
+        const ageRatio = clamp(point.age / point.life, 0, 1);
+        const wave = Math.sin(elapsed * 1.08 + i * 0.075 + point.phase + phaseShift) * 0.17 +
+          Math.sin(elapsed * 0.57 - i * 0.037 + point.phase) * 0.12;
+        const spread = 1 + ageRatio * 0.48;
+        const halfWidth = Math.max(1.5, point.radius * widthScale * spread * (0.82 + wave));
+        const sideFlow = Math.sin(elapsed * 0.82 + i * 0.061 + point.phase) * point.radius * 0.13;
+        left.push({
+          x: point.x + normalX * halfWidth + tangentX * sideFlow,
+          y: point.y + normalY * halfWidth + tangentY * sideFlow,
+        });
+        right.push({
+          x: point.x - normalX * halfWidth - tangentX * sideFlow,
+          y: point.y - normalY * halfWidth - tangentY * sideFlow,
+        });
+      }
+
+      const first = points[0];
+      const last = points[points.length - 1];
+      const oldColor = palette[first.colorIndex % palette.length];
+      const headColor = palette[last.colorIndex % palette.length];
+      const middleColor = colorBetween(oldColor, headColor, 0.52);
+      const gradient = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+      gradient.addColorStop(0, rgba(oldColor, 0));
+      gradient.addColorStop(0.12, rgba(oldColor, opacity * 0.16));
+      gradient.addColorStop(0.48, rgba(middleColor, opacity * 0.34));
+      gradient.addColorStop(0.82, rgba(headColor, opacity * 0.6));
+      gradient.addColorStop(1, rgba(headColor, opacity * 0.74));
+
+      ctx.save();
+      ctx.filter = 'blur(' + blur + 'px)';
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      traceSmoothEdge(left, false);
+      traceSmoothEdge(right, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const traceOrganicBlob = (blob, radiusScale, phaseShift) => {
+      const pulse = 1 + Math.sin(elapsed * 0.92 + blob.phase + phaseShift) * 0.055;
+      const rx = blob.radius * radiusScale * 1.12 * pulse;
+      const ry = blob.radius * radiusScale * (0.72 + Math.sin(elapsed * 0.65 + blob.phase) * 0.06) * pulse;
+      const rotation = blob.angle + Math.sin(elapsed * 0.42 + blob.phase) * 0.16;
+      const cosR = Math.cos(rotation);
+      const sinR = Math.sin(rotation);
+      const anchors = [];
+      const count = 12;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const deformation = 1 +
+          Math.sin(angle * 3 + blob.phase + elapsed * 0.74) * 0.13 +
+          Math.cos(angle * 5 - blob.phase * 0.7 + elapsed * 0.46) * 0.055;
+        const px = Math.cos(angle) * rx * deformation;
+        const py = Math.sin(angle) * ry * deformation;
+        anchors.push({
+          x: blob.x + px * cosR - py * sinR,
+          y: blob.y + px * sinR + py * cosR,
+        });
+      }
+
+      ctx.beginPath();
+      const first = anchors[0];
+      const last = anchors[count - 1];
+      ctx.moveTo((first.x + last.x) * 0.5, (first.y + last.y) * 0.5);
+      for (let i = 0; i < count; i++) {
+        const current = anchors[i];
+        const next = anchors[(i + 1) % count];
+        ctx.quadraticCurveTo(
+          current.x,
+          current.y,
+          (current.x + next.x) * 0.5,
+          (current.y + next.y) * 0.5
+        );
+      }
+      ctx.closePath();
+    };
+
+    const drawBlob = (blob, opacityScale) => {
+      const progress = clamp(blob.age / blob.life, 0, 1);
+      const fade = Math.pow(1 - progress, 1.28) * Math.min(1, blob.age / 0.055 + 0.18);
+      const radius = blob.radius * (1 + progress * 0.48);
+      const primary = palette[blob.colorIndex % palette.length];
+      const secondary = palette[(blob.colorIndex + 2) % palette.length];
+      const tint = colorBetween(primary, secondary, 0.4);
+
+      ctx.save();
+      ctx.globalAlpha = fade * opacityScale;
+      ctx.filter = 'blur(23px)';
+      traceOrganicBlob({ ...blob, radius }, 1.18, 0);
+      const glow = ctx.createRadialGradient(blob.x, blob.y, radius * 0.05, blob.x, blob.y, radius * 1.38);
+      glow.addColorStop(0, rgba(primary, 0.42));
+      glow.addColorStop(0.42, rgba(tint, 0.28));
+      glow.addColorStop(0.8, rgba(secondary, 0.095));
+      glow.addColorStop(1, rgba(secondary, 0));
+      ctx.fillStyle = glow;
+      ctx.fill();
+
+      ctx.globalAlpha = fade * opacityScale * 0.72;
+      ctx.filter = 'blur(9px)';
+      traceOrganicBlob({ ...blob, radius: radius * 0.78, phase: blob.phase + 1.1 }, 0.92, 0.6);
+      const body = ctx.createRadialGradient(
+        blob.x - radius * 0.18,
+        blob.y - radius * 0.2,
+        radius * 0.03,
+        blob.x,
+        blob.y,
+        radius * 0.94
+      );
+      body.addColorStop(0, rgba(secondary, 0.3));
+      body.addColorStop(0.56, rgba(primary, 0.2));
+      body.addColorStop(1, rgba(primary, 0));
+      ctx.fillStyle = body;
+      ctx.fill();
+      ctx.restore();
     };
 
     const onVisibility = () => {
       if (document.hidden) {
         if (raf) window.cancelAnimationFrame(raf);
         raf = 0;
-        last = 0;
+        lastFrame = 0;
       } else if (!raf) {
         raf = window.requestAnimationFrame(render);
       }
+    };
+
+    const render = (now) => {
+      const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.032) : 1 / 60;
+      lastFrame = now;
+      elapsed += dt;
+
+      if (pointerTarget && cursor) {
+        // A damped spring makes the denser liquid mass follow just behind the physical pointer.
+        const spring = 46;
+        const damping = 11.5;
+        const ax = (pointerTarget.x - cursor.x) * spring - cursor.vx * damping;
+        const ay = (pointerTarget.y - cursor.y) * spring - cursor.vy * damping;
+        cursor.vx += ax * dt;
+        cursor.vy += ay * dt;
+        cursor.x += cursor.vx * dt;
+        cursor.y += cursor.vy * dt;
+      }
+
+      const idleFor = lastPointerMove ? Math.max(0, now - lastPointerMove) : 0;
+      const targetSlow = idleFor > 120 ? 1 : 1 - smoothstep(0.12, 1.18, pointerSpeed);
+      slowAmount = mix(slowAmount, targetSlow, clamp(dt * 3.2, 0, 1));
+
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const point = trail[i];
+        point.age += dt;
+        const ageRatio = clamp(point.age / point.life, 0, 1);
+        point.x += Math.sin(elapsed * 0.38 + point.phase) * dt * (0.5 + ageRatio * 1.15);
+        point.y += Math.cos(elapsed * 0.34 + point.phase * 1.2) * dt * (0.5 + ageRatio * 1.15);
+        if (point.age >= point.life) trail.splice(i, 1);
+      }
+
+      for (let i = droplets.length - 1; i >= 0; i--) {
+        const blob = droplets[i];
+        blob.age += dt;
+        const swirl = elapsed * 0.72 + blob.phase;
+        blob.vx += Math.cos(swirl) * dt * 2.4;
+        blob.vy += Math.sin(swirl * 0.83) * dt * 2.4;
+        blob.x += blob.vx * dt;
+        blob.y += blob.vy * dt;
+        const damping = Math.exp(-dt * 0.62);
+        blob.vx *= damping;
+        blob.vy *= damping;
+        if (blob.age >= blob.life) droplets.splice(i, 1);
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      if (trail.length > 1) {
+        const smoothTrail = getSmoothTrail();
+        drawRibbonLayer(smoothTrail, 1.52, 0.8, 28, 0.1);
+        drawRibbonLayer(smoothTrail, 0.98, 0.72, 13, 0.8);
+        drawRibbonLayer(smoothTrail, 0.48, 0.48, 4, 1.7);
+      }
+
+      for (const blob of droplets) drawBlob(blob, 0.9);
+
+      if (cursor && idleFor < 2150) {
+        const sustained = smoothstep(180, 2100, now - strokeStartedAt);
+        const headRadius = 31 + slowAmount * (38 + sustained * 56);
+        const headAlpha = Math.pow(1 - clamp(idleFor / 2.15, 0, 1), 0.8);
+        drawBlob({
+          x: cursor.x,
+          y: cursor.y,
+          vx: cursor.vx,
+          vy: cursor.vy,
+          radius: headRadius,
+          age: idleFor / 1000 * 0.12,
+          life: 1.8,
+          angle: pointerAngle,
+          phase: elapsed * 0.28,
+          colorIndex: colorIndexForAngle(pointerAngle),
+        }, headAlpha * 1.25);
+      }
+
+      raf = window.requestAnimationFrame(render);
     };
 
     resize();
@@ -297,6 +595,7 @@ function WatercolorCursor() {
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     raf = window.requestAnimationFrame(render);
+
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
