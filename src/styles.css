@@ -6987,17 +6987,7 @@ html[data-theme="light"] .site-header.is-compact .brand-word { color: var(--ink)
 }
 
 
-/* Continuous watercolor cursor layer across the complete page, always behind content. */
-.watercolor-cursor-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  display: block;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  opacity: .58;
-}
+/* EVOL — WebGL liquid background: transparent sections so the gel field shows through. */
 .site-header,
 main,
 .site-footer {
@@ -7010,7 +7000,8 @@ main,
 .cases-section,
 .process-review,
 .why-offer,
-.site-footer {
+.site-footer,
+.final-cta {
   background: transparent !important;
 }
 .hero {
@@ -7023,17 +7014,8 @@ main,
   position: relative;
   z-index: 2;
 }
-html[data-theme="dark"] .watercolor-cursor-layer {
-  opacity: .48;
-  mix-blend-mode: screen;
-}
-html[data-theme="light"] .watercolor-cursor-layer {
-  opacity: .52;
-  mix-blend-mode: multiply;
-}
 
-
-/* Keep the established monochrome hero while allowing the page-wide watercolor to show through. */
+/* Keep the established monochrome hero while allowing the liquid field to show through. */
 .hero,
 .hero-photo {
   background: transparent !important;
@@ -7056,7 +7038,41 @@ html[data-theme="light"] .hero,
 html[data-theme="light"] .hero-photo {
   background: transparent !important;
 }
-html[data-theme="dark"] body { background: #000; }
-html[data-theme="light"] body { background: #fff; }
+html[data-theme="dark"] body { background: #0b0813; }
+html[data-theme="light"] body { background: #f2eef9; }
 .final-cta { background-color: transparent !important; }
 
+/* Soft readable veils over the liquid field for content-heavy zones. */
+.services-grid,
+.cases-container,
+.process-heading,
+.process-steps,
+.faq-list,
+.footer-inner {
+  position: relative;
+}
+.service-card,
+.case-card,
+.offer-panel,
+.review-card,
+.process-step,
+.why-benefit {
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+}
+html[data-theme="light"] .service-card,
+html[data-theme="light"] .case-card,
+html[data-theme="light"] .offer-panel,
+html[data-theme="light"] .review-card,
+html[data-theme="light"] .process-step,
+html[data-theme="light"] .why-benefit {
+  background-image: linear-gradient(rgba(252, 251, 255, 0.5), rgba(252, 251, 255, 0.5));
+}
+html[data-theme="dark"] .service-card,
+html[data-theme="dark"] .case-card,
+html[data-theme="dark"] .offer-panel,
+html[data-theme="dark"] .review-card,
+html[data-theme="dark"] .process-step,
+html[data-theme="dark"] .why-benefit {
+  background-image: linear-gradient(rgba(16, 12, 26, 0.5), rgba(16, 12, 26, 0.5));
+}
