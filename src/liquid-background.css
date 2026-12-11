@@ -1,0 +1,45 @@
+/* EVOL — WebGL liquid neon background: fixed full-screen layer behind content. */
+.liquid-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  transform: translateZ(0);
+  background: #f2eef9;
+}
+
+html[data-theme="dark"] .liquid-bg {
+  background: #0b0813;
+}
+
+/* prefers-reduced-motion / no-WebGL fallback: static soft gradient veil */
+.liquid-bg.is-static,
+.liquid-bg:empty {
+  animation: none;
+  background:
+    radial-gradient(46% 52% at 12% 78%, rgba(124, 77, 255, 0.34), transparent 68%),
+    radial-gradient(42% 46% at 88% 82%, rgba(43, 108, 255, 0.30), transparent 66%),
+    radial-gradient(40% 44% at 8% 18%, rgba(214, 84, 222, 0.26), transparent 66%),
+    radial-gradient(44% 48% at 92% 16%, rgba(255, 92, 172, 0.26), transparent 68%),
+    radial-gradient(60% 60% at 50% 50%, rgba(255, 255, 255, 0.9), transparent 72%),
+    linear-gradient(160deg, #f4f1fb, #eceaf8);
+}
+
+html[data-theme="dark"] .liquid-bg.is-static,
+html[data-theme="dark"] .liquid-bg:empty {
+  background:
+    radial-gradient(46% 52% at 12% 78%, rgba(124, 77, 255, 0.42), transparent 68%),
+    radial-gradient(42% 46% at 88% 82%, rgba(43, 108, 255, 0.36), transparent 66%),
+    radial-gradient(40% 44% at 8% 18%, rgba(214, 84, 222, 0.30), transparent 66%),
+    radial-gradient(44% 48% at 92% 16%, rgba(255, 92, 172, 0.28), transparent 68%),
+    linear-gradient(160deg, #100c1a, #0a0712);
+}
+
+@media (max-width: 760px) {
+  .liquid-bg {
+    opacity: 0.92;
+  }
+}
