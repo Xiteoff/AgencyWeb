@@ -1,0 +1,36 @@
+/* EVOL liquid cursor — continuous, elastic pigment field on every section. */
+.watercolor-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: .82;
+  filter: saturate(1.24) contrast(1.035);
+  transform: translateZ(0);
+}
+
+html[data-theme="light"] .watercolor-cursor-layer {
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="dark"] .watercolor-cursor-layer {
+  opacity: .7;
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 760px) {
+  .watercolor-cursor-layer {
+    opacity: .64;
+    filter: saturate(1.18);
+  }
+
+  html[data-theme="light"] .watercolor-cursor-layer { opacity: .62; }
+  html[data-theme="dark"] .watercolor-cursor-layer { opacity: .58; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watercolor-cursor-layer { display: none !important; }
+}
