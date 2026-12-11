@@ -302,7 +302,7 @@ function WatercolorCursor() {
 
           const slow = 1 - smoothstep(0.12, 1.18, speed);
           const headRadius = 30 + slow * (38 + smoothstep(180, 2100, strokeDuration) * 58);
-          const blobInterval = mix(44, 96, 1 - slow);
+          const blobInterval = mix(44, 96, slow);
           if (moveTime - lastBlobAt >= blobInterval) {
             addDroplet(x, y, angle, speed, headRadius, colorIndexForAngle(angle));
             lastBlobAt = moveTime;
@@ -352,10 +352,11 @@ function WatercolorCursor() {
       return points;
     };
 
-    const traceSmoothEdge = (points, reverse) => {
+    const traceSmoothEdge = (points, reverse, startPath) => {
       const list = reverse ? points.slice().reverse() : points;
       if (!list.length) return;
-      ctx.moveTo(list[0].x, list[0].y);
+      if (startPath) ctx.moveTo(list[0].x, list[0].y);
+      else ctx.lineTo(list[0].x, list[0].y);
       for (let i = 1; i < list.length - 1; i++) {
         const current = list[i];
         const next = list[i + 1];
@@ -418,8 +419,8 @@ function WatercolorCursor() {
       ctx.filter = 'blur(' + blur + 'px)';
       ctx.fillStyle = gradient;
       ctx.beginPath();
-      traceSmoothEdge(left, false);
-      traceSmoothEdge(right, true);
+      traceSmoothEdge(left, false, true);
+      traceSmoothEdge(right, true, false);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -572,7 +573,7 @@ function WatercolorCursor() {
       if (cursor && idleFor < 2150) {
         const sustained = smoothstep(180, 2100, now - strokeStartedAt);
         const headRadius = 31 + slowAmount * (38 + sustained * 56);
-        const headAlpha = Math.pow(1 - clamp(idleFor / 2.15, 0, 1), 0.8);
+        const headAlpha = Math.pow(1 - clamp(idleFor / 2150, 0, 1), 0.8);
         drawBlob({
           x: cursor.x,
           y: cursor.y,
