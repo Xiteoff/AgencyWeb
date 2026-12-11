@@ -170,7 +170,7 @@ jobs:
           const cursorErrors = [];
           cursorPage.on('pageerror', error => cursorErrors.push(error.message));
           await cursorPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
-          const cursorCanvas = cursorPage.locator('.hero-cursor-flow');
+          const cursorCanvas = cursorPage.locator('.watercolor-cursor-layer');
           await cursorCanvas.waitFor({ state: 'attached' });
           const heroBounds = await cursorPage.locator('.hero-photo').boundingBox();
           const trailPath = [
@@ -182,10 +182,9 @@ jobs:
           }
           await cursorPage.waitForTimeout(520);
           const cursorTrailPixels = await cursorCanvas.evaluate(canvas => {
-            const gl = canvas.getContext('webgl');
-            if (!gl) return 0;
-            const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-            gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            const context = canvas.getContext('2d');
+            if (!context) return { visiblePixels: 0, colorBins: 0 };
+            const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
             let visible = 0;
             const colors = new Set();
             for (let i = 0; i < pixels.length; i += 4) {
