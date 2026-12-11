@@ -312,6 +312,7 @@ function WatercolorCursor() {
           previousPointerTime = stamp;
         }
       }
+      if (!raf && !document.hidden) raf = window.requestAnimationFrame(render);
     };
 
     const traceBlot = (stain, scale, phaseShift) => {
@@ -372,8 +373,6 @@ function WatercolorCursor() {
       };
 
       ctx.save();
-      ctx.translate(stain.x, stain.y);
-      ctx.translate(-stain.x, -stain.y);
       ctx.globalCompositeOperation = 'source-over';
 
       // The first veil is a broad, feathered wash with an uneven watercolor contour.
@@ -519,7 +518,14 @@ function WatercolorCursor() {
       }
 
       drawCursorCloud(now);
-      raf = window.requestAnimationFrame(render);
+
+      const headIsVisible = cursor && pointerTarget && now - lastPointerMove < 3350;
+      if (stains.length > 0 || headIsVisible) {
+        raf = window.requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+        raf = 0;
+      }
     };
 
     resize();
