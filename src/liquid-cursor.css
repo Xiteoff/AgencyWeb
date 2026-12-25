@@ -34,3 +34,23 @@ html[data-theme="dark"] .watercolor-cursor-layer {
 @media (prefers-reduced-motion: reduce) {
   .watercolor-cursor-layer { display: none !important; }
 }
+
+
+/* Separate transparent 2D layer for the animated fish. */
+.watercolor-fish-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: .94;
+  transform: translateZ(0);
+}
+@media (max-width: 760px) {
+  .watercolor-fish-layer { opacity: .82; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watercolor-fish-layer { display: none !important; }
+}

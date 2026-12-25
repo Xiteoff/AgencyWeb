@@ -161,7 +161,9 @@ jobs:
 
           // Exercise the WebGL liquid cursor with normal motion enabled.
           const cursorCanvas = cursorPage.locator('.watercolor-cursor-layer');
+          const fishCanvas = cursorPage.locator('.watercolor-fish-layer');
           await cursorCanvas.waitFor({ state: 'attached' });
+          await fishCanvas.waitFor({ state: 'attached' });
           const trailPath = [
             [0.42, 0.48], [0.51, 0.58], [0.61, 0.43],
             [0.70, 0.55], [0.79, 0.40], [0.88, 0.52]
@@ -184,15 +186,34 @@ jobs:
               glError: gl ? gl.getError() : -1
             };
           });
+          const fishCanvasState = await fishCanvas.evaluate(canvas => {
+            const ctx = canvas.getContext('2d');
+            const style = getComputedStyle(canvas);
+            if (!ctx) return { ready: false, visiblePixels: 0 };
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let visiblePixels = 0;
+            for (let i = 3; i < pixels.length; i += 4) {
+              if (pixels[i] > 8) visiblePixels++;
+            }
+            return {
+              ready: canvas.dataset.fishReady === 'true',
+              width: canvas.width,
+              height: canvas.height,
+              opacity: Number(style.opacity),
+              pointerEvents: style.pointerEvents,
+              visiblePixels
+            };
+          });
           await cursorPage.screenshot({
             path: '/tmp/agencyweb-visual/desktop-light-cursor-trail.png',
             fullPage: false
           });
           await fs.writeFile(
             '/tmp/agencyweb-visual/desktop-light-cursor-trail.json',
-            JSON.stringify({ liquidCanvasState, pageErrors: cursorErrors }, null, 2)
+            JSON.stringify({ liquidCanvasState, fishCanvasState, pageErrors: cursorErrors }, null, 2)
           );
           console.log('Liquid cursor WebGL check:', JSON.stringify(liquidCanvasState));
+          console.log('Animated fish canvas check:', JSON.stringify(fishCanvasState));
           if (
             !liquidCanvasState.webgl ||
             !liquidCanvasState.ready ||
@@ -201,6 +222,9 @@ jobs:
             liquidCanvasState.pointerEvents !== 'none' ||
             liquidCanvasState.opacity <= 0 ||
             liquidCanvasState.glError !== 0 ||
+            !fishCanvasState.ready ||
+            fishCanvasState.visiblePixels < 100 ||
+            fishCanvasState.pointerEvents !== 'none' ||
             cursorErrors.length > 0
           ) throw new Error('WebGL liquid cursor did not initialize or render correctly');
 

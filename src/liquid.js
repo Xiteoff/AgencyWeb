@@ -1,8 +1,9 @@
-/* EVOL WebGL liquid cursor background. Imported once from src/main.jsx. */
+/* EVOL WebGL liquid trail with animated fish. Imported once from src/main.jsx. */
 (() => {
-const N = 6;
+const N = 8;      // количество рыбок
 const CFG = {
-size: 0.085,   // размер форм (доля меньшей стороны экрана)
+size: 0.03,    // толщина следа
+fishSize: 1,   // размер рыбок
 fade: 0.982,   // длина следа: ближе к 1 — дольше тает
 spring: 0.018, // насколько быстро формы догоняют курсор
 damping: 0.9,  // инерция: ближе к 1 — дольше колышутся
@@ -10,13 +11,22 @@ zIndex: 0     // -1 — за контентом; 9999 — поверх сайт�
 };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 const cv = document.createElement('canvas');
-cv.className = 'watercolor-cursor-layer';
-cv.dataset.liquidReady = 'false';
-cv.setAttribute('aria-hidden', 'true');
+  cv.className = 'watercolor-cursor-layer';
+  cv.dataset.liquidReady = 'false';
+  cv.setAttribute('aria-hidden', 'true');
 cv.style.cssText = `position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${CFG.zIndex}`;
 const gl = cv.getContext('webgl', { premultipliedAlpha: true });
 if (!gl) return;
 document.body.appendChild(cv);
+  const fc = cv.cloneNode();
+  fc.className = 'watercolor-fish-layer';
+  fc.dataset.fishReady = 'false';
+  const ctx = fc.getContext('2d', { alpha: true, desynchronized: true });
+  if (!ctx) {
+    cv.remove();
+    return;
+  }
+  document.body.appendChild(fc);
 const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const fs = `
 precision highp float;
@@ -66,12 +76,8 @@ gl_FragColor = c*(1.-k) + vec4(mixc,1.)*k;
 vec4 t = texture2D(tex, uv + flow(p*1.6)*.006);
 vec3 tc = t.rgb / max(t.a,.001);
 tc += .12*sin(vec3(0.,2.,4.) + t.a*7. + time*.6);   // переливы
-float ta = smoothstep(0.,.9,t.a)*.75;
-float sa = shape*.82;
-vec3 sc = mixc + .18*smoothstep(1.,5.,field)*(1.-mixc);
-float a = sa + ta*(1.-sa);
-vec3 rgb = clamp(sc,0.,1.)*sa + clamp(tc,0.,1.)*ta*(1.-sa);
-gl_FragColor = vec4(rgb, a);
+float ta = smoothstep(0.,.9,t.a)*.7;
+gl_FragColor = vec4(clamp(tc,0.,1.)*ta, ta);
 }
 }`;
 const prog = gl.createProgram();
@@ -79,17 +85,24 @@ for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
 const s = gl.createShader(type);
 gl.shaderSource(s, src);
 gl.compileShader(s);
-if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('EVOL liquid shader compile failed:', gl.getShaderInfoLog(s));
+      cv.remove();
+      fc.remove();
+      return;
+    }
 gl.attachShader(prog, s);
 }
 gl.linkProgram(prog);
-if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-  console.error('EVOL liquid shader link failed:', gl.getProgramInfoLog(prog));
-  cv.remove();
-  return;
-}
-gl.useProgram(prog);
-cv.dataset.liquidReady = 'true';
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.error('EVOL liquid shader link failed:', gl.getProgramInfoLog(prog));
+    cv.remove();
+    fc.remove();
+    return;
+  }
+  gl.useProgram(prog);
+  cv.dataset.liquidReady = 'true';
+  fc.dataset.fishReady = 'true';
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
 const loc = gl.getAttribLocation(prog, 'p');
@@ -101,6 +114,9 @@ gl.uniform1f(U('fade'), CFG.fade);
 gl.uniform1f(U('size'), CFG.size);
 let W, H, buf = [];
 function resize() {
+const d = Math.min(devicePixelRatio || 1, 2);
+fc.width = innerWidth * d; fc.height = innerHeight * d;
+ctx.setTransform(d, 0, 0, d, 0, 0);
 const k = Math.min(1, 900 / Math.max(innerWidth, innerHeight)); // ради скорости
 W = cv.width = Math.round(innerWidth * k);
 H = cv.height = Math.round(innerHeight * k);
@@ -123,32 +139,106 @@ resize();
 let mouse = null;
 addEventListener('pointermove', e => mouse = [e.clientX, e.clientY], { passive: true });
 addEventListener('pointerdown', e => mouse = [e.clientX, e.clientY], { passive: true });
-const blobs = Array.from({ length: N }, () => ({ x: .8, y: .5, vx: 0, vy: 0 }));
+const SEG = 12;
+const fish = Array.from({ length: N }, (_, i) => {
+const x = Math.random() * innerWidth, y = Math.random() * innerHeight;
+return { x, y, a: Math.random() * 6.28, v: 1, ph: i * 1.7, len: (92 - i * 5) * CFG.fishSize,
+spine: Array.from({ length: SEG }, () => ({ x, y })) };
+});
 const data = new Float32Array(N * 4), colors = new Float32Array(N * 3);
-let hx = 1, hy = 0, t = 0, last = performance.now(), acc = 0;
+let hx = 1, hy = 0, t = 0, last = performance.now(), acc = 0, prev, energy = 0;
+const rgb = h => [0, 1, 2].map(c => .58 + .42 * Math.cos(h - c * 2.094));
+const css = c => `rgb(${c.map(v => v * 255 | 0)})`;
 function step() {
 t += 1 / 60;
 const m = Math.min(innerWidth, innerHeight);
-const tx = mouse ? mouse[0] / m : innerWidth / m * (.5 + .22 * Math.sin(t * .5));
-const ty = mouse ? (innerHeight - mouse[1]) / m : innerHeight / m * (.5 + .18 * Math.sin(t * .8));
-blobs.forEach((b, i) => {
-const lead = i ? blobs[i - 1] : null;            // каждая форма тянется за предыдущей
-const gx = (lead ? lead.x * .7 + tx * .3 : tx) + Math.sin(t * .9 + i * 2.1) * .022 * i;
-const gy = (lead ? lead.y * .7 + ty * .3 : ty) + Math.cos(t * .7 + i * 1.7) * .022 * i;
-const k = CFG.spring * (1 - i * .09);
-b.vx = (b.vx + (gx - b.x) * k) * CFG.damping;
-b.vy = (b.vy + (gy - b.y) * k) * CFG.damping;
-b.x += b.vx; b.y += b.vy;
+const cx = mouse ? mouse[0] : innerWidth * (.5 + .3 * Math.sin(t * .35));
+const cy = mouse ? mouse[1] : innerHeight * (.5 + .25 * Math.sin(t * .55));
+const dx = prev ? cx - prev[0] : 0, dy = prev ? cy - prev[1] : 0, sp = Math.hypot(dx, dy);
+prev = [cx, cy];
+energy = Math.max(energy * .985, Math.min(sp / 12, 1)); // рыбки постепенно успокаиваются
+if (sp > 1) { hx += (dx / sp - hx) * .08; hy += (dy / sp - hy) * .08; }
+const hue = Math.atan2(hy, hx) + t * .12;               // цвет зависит от направления
+fish.forEach((f, i) => {
+// у каждой свой круг возле курсора
+const o = t * (.6 + i * .06) + i * 2.4, R = 30 + i * 13;
+const gx = cx + Math.cos(o) * R, gy = cy + Math.sin(o) * R * .7;
+const want = Math.atan2(gy - f.y, gx - f.x) + Math.sin(t * 2 + i) * .25;
+const turn = Math.atan2(Math.sin(want - f.a), Math.cos(want - f.a));
+f.a += Math.max(-.085, Math.min(.085, turn));         // плавный поворот
+const speed = 1.3 + Math.min(Math.hypot(gx - f.x, gy - f.y) / 55, 4.5) + energy * 1.8;
+f.v += (speed - f.v) * .04;                           // инерция
+f.x += Math.cos(f.a) * f.v; f.y += Math.sin(f.a) * f.v;
+for (const g of fish) {                               // не слипаются
+const ex = f.x - g.x, ey = f.y - g.y, d = Math.hypot(ex, ey), min = (f.len + g.len) * .25;
+if (g !== f && d && d < min) { f.x += ex / d * (min - d) * .03; f.y += ey / d * (min - d) * .03; }
+}
+f.spine[0].x = f.x; f.spine[0].y = f.y;
+for (let j = 1; j < SEG; j++) {
+const q = f.spine[j - 1], p = f.spine[j], b = Math.atan2(p.y - q.y, p.x - q.x);
+p.x = q.x + Math.cos(b) * f.len / SEG; p.y = q.y + Math.sin(b) * f.len / SEG;
+}
+f.ph += .08 + f.v * .04;                              // быстрее плывёт — чаще машет
+const c = rgb(hue + i * .8);
+f.c1 = css(c); f.c2 = css(rgb(hue + i * .8 + 1.5));
+const tail = f.spine[SEG - 1];
+data.set([tail.x / m, (innerHeight - tail.y) / m, Math.cos(f.a) * f.v / m, -Math.sin(f.a) * f.v / m], i * 4);
+colors.set(c, i * 3);
 });
-// цвет зависит от направления движения
-const v = blobs[0], sp = Math.hypot(v.vx, v.vy);
-if (sp > .001) { hx += (v.vx / sp - hx) * .05; hy += (v.vy / sp - hy) * .05; }
-const hue = Math.atan2(hy, hx) + t * .12;
-blobs.forEach((b, i) => {
-data.set([b.x, b.y, b.vx, b.vy], i * 4);
-for (let c = 0; c < 3; c++)
-colors[i * 3 + c] = .58 + .42 * Math.cos(hue + i * .55 - c * 2.094);
+}
+function smooth(p) {
+ctx.beginPath();
+const L = p.length;
+ctx.moveTo((p[L - 1][0] + p[0][0]) / 2, (p[L - 1][1] + p[0][1]) / 2);
+p.forEach((a, j) => {
+const b = p[(j + 1) % L];
+ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
 });
+ctx.fill();
+}
+function drawFish(f) {
+const s = f.spine, l = f.len;
+const pts = s.map((p, j) => {                           // волна по телу
+const q = s[Math.max(j - 1, 0)], r = s[Math.min(j + 1, SEG - 1)];
+const a = Math.atan2(q.y - r.y, q.x - r.x), k = j / (SEG - 1);
+const nx = -Math.sin(a), ny = Math.cos(a), w = Math.sin(f.ph - j * .55) * l * .1 * k * k;
+return { x: p.x + nx * w, y: p.y + ny * w, nx, ny, a, w: l * .17 * Math.sin(Math.PI * (k * .85 + .12)) };
+});
+const head = pts[0], end = pts[SEG - 1], fin = pts[3];
+const g = ctx.createLinearGradient(head.x, head.y, end.x, end.y);
+g.addColorStop(0, f.c1); g.addColorStop(1, f.c2);
+ctx.fillStyle = g;
+ctx.globalAlpha = .65;
+ctx.save(); ctx.translate(fin.x, fin.y); ctx.rotate(fin.a);   // плавники
+for (const side of [-1, 1]) {
+ctx.beginPath();
+ctx.ellipse(-l * .06, side * l * .18, l * .14, l * .05, -side * (.6 + Math.sin(f.ph) * .25), 0, 6.283);
+ctx.fill();
+}
+ctx.restore();
+ctx.save(); ctx.translate(end.x, end.y); ctx.rotate(end.a + Math.sin(f.ph - 7) * .45); // хвост
+ctx.beginPath();
+ctx.moveTo(l * .05, 0);
+ctx.quadraticCurveTo(-l * .1, -l * .05, -l * .34, -l * .23);
+ctx.quadraticCurveTo(-l * .17, 0, -l * .34, l * .23);
+ctx.quadraticCurveTo(-l * .1, l * .05, l * .05, 0);
+ctx.fill(); ctx.restore();
+ctx.globalAlpha = 1;                                    // тело
+const side = k => p => [p.x + p.nx * p.w * k, p.y + p.ny * p.w * k];
+const nose = [head.x + Math.cos(head.a) * l * .1, head.y + Math.sin(head.a) * l * .1];
+smooth([nose, ...pts.map(side(1)), ...pts.map(side(-1)).reverse()]);
+ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = l * .025; ctx.lineCap = 'round';
+ctx.beginPath();
+pts.slice(2, 9).forEach(p => ctx.lineTo(p.x, p.y));
+ctx.stroke();
+const e = pts[1];                                       // глаза
+for (const k of [-.62, .62]) {
+for (const [color, r] of [['#fff', .042], ['#10102a', .024]]) {
+ctx.fillStyle = color; ctx.beginPath();
+ctx.arc(e.x + e.nx * e.w * k, e.y + e.ny * e.w * k, l * r, 0, 6.283);
+ctx.fill();
+}
+}
 }
 function draw(mode, target) {
 gl.uniform1f(uMode, mode);
@@ -164,7 +254,11 @@ step(); acc -= 16.6; moved = true;
 gl.uniform4fv(uBlob, data); gl.uniform3fv(uCol, colors); gl.uniform1f(uTime, t);
 draw(0, buf[1].f); buf.reverse();
 }
-if (moved) draw(1, null);
+if (moved) {
+draw(1, null);
+ctx.clearRect(0, 0, innerWidth, innerHeight);
+fish.forEach(drawFish);
+}
 requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
