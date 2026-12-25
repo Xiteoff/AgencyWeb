@@ -1,4 +1,4 @@
-/* EVOL liquid cursor — continuous, elastic pigment field on every section. */
+/* EVOL WebGL liquid field — full-page background layer behind site content. */
 .watercolor-cursor-layer {
   position: fixed;
   inset: 0;

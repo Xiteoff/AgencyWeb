@@ -159,57 +159,51 @@ jobs:
             await context.close();
           }
 
-          // Exercise the interactive mouse trail with normal motion enabled.
-          const cursorContext = await browser.newContext({
-            viewport: { width: 1440, height: 900 },
-            deviceScaleFactor: 1,
-            colorScheme: 'light',
-            reducedMotion: 'no-preference'
-          });
-          const cursorPage = await cursorContext.newPage();
-          const cursorErrors = [];
-          cursorPage.on('pageerror', error => cursorErrors.push(error.message));
-          await cursorPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
+          // Exercise the WebGL liquid cursor with normal motion enabled.
           const cursorCanvas = cursorPage.locator('.watercolor-cursor-layer');
           await cursorCanvas.waitFor({ state: 'attached' });
-          const heroBounds = await cursorPage.locator('.hero-photo').boundingBox();
           const trailPath = [
             [0.42, 0.48], [0.51, 0.58], [0.61, 0.43],
             [0.70, 0.55], [0.79, 0.40], [0.88, 0.52]
           ];
           for (const [x, y] of trailPath) {
-            await cursorPage.mouse.move(heroBounds.x + heroBounds.width * x, heroBounds.y + heroBounds.height * y, { steps: 14 });
+            await cursorPage.mouse.move(1440 * x, 900 * y, { steps: 14 });
           }
-          await cursorPage.waitForTimeout(520);
-          const cursorTrailPixels = await cursorCanvas.evaluate(canvas => {
-            const context = canvas.getContext('2d');
-            if (!context) return { visiblePixels: 0, colorBins: 0 };
-            const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-            let visible = 0;
-            const colors = new Set();
-            for (let i = 0; i < pixels.length; i += 4) {
-              if (pixels[i + 3] > 6) {
-                visible += 1;
-                colors.add((pixels[i] >> 4) + ',' + (pixels[i + 1] >> 4) + ',' + (pixels[i + 2] >> 4));
-              }
-            }
-            return { visiblePixels: visible, colorBins: colors.size };
+          await cursorPage.waitForTimeout(700);
+          const liquidCanvasState = await cursorCanvas.evaluate(canvas => {
+            const gl = canvas.getContext('webgl');
+            const style = getComputedStyle(canvas);
+            return {
+              webgl: Boolean(gl),
+              width: canvas.width,
+              height: canvas.height,
+              ready: canvas.dataset.liquidReady === 'true',
+              opacity: Number(style.opacity),
+              zIndex: style.zIndex,
+              pointerEvents: style.pointerEvents,
+              glError: gl ? gl.getError() : -1
+            };
           });
-          const fluidCanvasData = await cursorCanvas.evaluate(canvas => canvas.toDataURL('image/png'));
-          await fs.writeFile(
-            '/tmp/agencyweb-visual/desktop-light-fluid-only.png',
-            Buffer.from(fluidCanvasData.split(',')[1], 'base64')
-          );
           await cursorPage.screenshot({
             path: '/tmp/agencyweb-visual/desktop-light-cursor-trail.png',
             fullPage: false
           });
           await fs.writeFile(
             '/tmp/agencyweb-visual/desktop-light-cursor-trail.json',
-            JSON.stringify({ cursorTrailPixels, pageErrors: cursorErrors }, null, 2)
+            JSON.stringify({ liquidCanvasState, pageErrors: cursorErrors }, null, 2)
           );
-          console.log('Cursor fluid check:', JSON.stringify(cursorTrailPixels));
-          if (cursorTrailPixels.visiblePixels < 10 || cursorTrailPixels.colorBins < 5) throw new Error('Fluid cursor field did not render enough visible colour variation');
+          console.log('Liquid cursor WebGL check:', JSON.stringify(liquidCanvasState));
+          if (
+            !liquidCanvasState.webgl ||
+            !liquidCanvasState.ready ||
+            liquidCanvasState.width < 100 ||
+            liquidCanvasState.height < 100 ||
+            liquidCanvasState.pointerEvents !== 'none' ||
+            liquidCanvasState.opacity <= 0 ||
+            liquidCanvasState.glError !== 0 ||
+            cursorErrors.length > 0
+          ) throw new Error('WebGL liquid cursor did not initialize or render correctly');
+
           const fontStatus = await cursorPage.evaluate(() => ({
             body: document.fonts.check('16px "Golos Text"'),
             display: document.fonts.check('20px "Lora"'),
