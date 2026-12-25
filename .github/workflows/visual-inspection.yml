@@ -159,10 +159,10 @@ jobs:
             await context.close();
           }
 
-          // Exercise the WebGL liquid cursor with normal motion enabled.
-          const cursorCanvas = cursorPage.locator('.watercolor-cursor-layer');
-          const fishCanvas = cursorPage.locator('.watercolor-fish-layer');
-          await cursorCanvas.waitFor({ state: 'attached' });
+          // Exercise the improved EVOL fish cursor with normal motion enabled.
+          const liquidCanvas = cursorPage.locator('.evol-fish-liquid');
+          const fishCanvas = cursorPage.locator('.evol-fish-sprites');
+          await liquidCanvas.waitFor({ state: 'attached' });
           await fishCanvas.waitFor({ state: 'attached' });
           const trailPath = [
             [0.42, 0.48], [0.51, 0.58], [0.61, 0.43],
@@ -171,35 +171,34 @@ jobs:
           for (const [x, y] of trailPath) {
             await cursorPage.mouse.move(1440 * x, 900 * y, { steps: 14 });
           }
-          await cursorPage.waitForTimeout(700);
-          const liquidCanvasState = await cursorCanvas.evaluate(canvas => {
+          await cursorPage.waitForTimeout(900);
+          const liquidState = await liquidCanvas.evaluate(canvas => {
             const gl = canvas.getContext('webgl');
             const style = getComputedStyle(canvas);
             return {
               webgl: Boolean(gl),
               width: canvas.width,
               height: canvas.height,
-              ready: canvas.dataset.liquidReady === 'true',
               opacity: Number(style.opacity),
               zIndex: style.zIndex,
               pointerEvents: style.pointerEvents,
               glError: gl ? gl.getError() : -1
             };
           });
-          const fishCanvasState = await fishCanvas.evaluate(canvas => {
+          const fishState = await fishCanvas.evaluate(canvas => {
             const ctx = canvas.getContext('2d');
             const style = getComputedStyle(canvas);
-            if (!ctx) return { ready: false, visiblePixels: 0 };
+            if (!ctx) return { width: canvas.width, height: canvas.height, visiblePixels: 0 };
             const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
             let visiblePixels = 0;
             for (let i = 3; i < pixels.length; i += 4) {
               if (pixels[i] > 8) visiblePixels++;
             }
             return {
-              ready: canvas.dataset.fishReady === 'true',
               width: canvas.width,
               height: canvas.height,
               opacity: Number(style.opacity),
+              zIndex: style.zIndex,
               pointerEvents: style.pointerEvents,
               visiblePixels
             };
@@ -210,23 +209,24 @@ jobs:
           });
           await fs.writeFile(
             '/tmp/agencyweb-visual/desktop-light-cursor-trail.json',
-            JSON.stringify({ liquidCanvasState, fishCanvasState, pageErrors: cursorErrors }, null, 2)
+            JSON.stringify({ liquidState, fishState, pageErrors: cursorErrors }, null, 2)
           );
-          console.log('Liquid cursor WebGL check:', JSON.stringify(liquidCanvasState));
-          console.log('Animated fish canvas check:', JSON.stringify(fishCanvasState));
+          console.log('Improved EVOL liquid check:', JSON.stringify(liquidState));
+          console.log('Improved EVOL fish check:', JSON.stringify(fishState));
           if (
-            !liquidCanvasState.webgl ||
-            !liquidCanvasState.ready ||
-            liquidCanvasState.width < 100 ||
-            liquidCanvasState.height < 100 ||
-            liquidCanvasState.pointerEvents !== 'none' ||
-            liquidCanvasState.opacity <= 0 ||
-            liquidCanvasState.glError !== 0 ||
-            !fishCanvasState.ready ||
-            fishCanvasState.visiblePixels < 100 ||
-            fishCanvasState.pointerEvents !== 'none' ||
+            !liquidState.webgl ||
+            liquidState.width < 100 ||
+            liquidState.height < 100 ||
+            liquidState.pointerEvents !== 'none' ||
+            liquidState.opacity <= 0 ||
+            liquidState.glError !== 0 ||
+            fishState.width < 100 ||
+            fishState.height < 100 ||
+            fishState.visiblePixels < 100 ||
+            fishState.pointerEvents !== 'none' ||
+            fishState.opacity <= 0 ||
             cursorErrors.length > 0
-          ) throw new Error('WebGL liquid cursor did not initialize or render correctly');
+          ) throw new Error('Improved EVOL cursor did not initialize or render correctly');
 
           const fontStatus = await cursorPage.evaluate(() => ({
             body: document.fonts.check('16px "Golos Text"'),
