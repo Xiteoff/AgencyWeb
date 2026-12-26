@@ -18,8 +18,8 @@
   const gl = cv.getContext('webgl', { premultipliedAlpha: true });
   if (!gl) return;
   document.body.appendChild(cv);
-  const fc = cv.cloneNode();
-  fc.className = 'evol-fish-sprites';           // слой с рыбками
+  const fc = cv.cloneNode();           // слой с рыбками
+  fc.className = 'evol-fish-sprites';
   const ctx = fc.getContext('2d');
   document.body.appendChild(fc);
 
@@ -41,9 +41,16 @@
     float m = min(res.x, res.y);
     vec2 p = gl_FragCoord.xy / m;
 
+    if(mode > .5){
+      vec4 t = texture2D(tex, uv + flow(p*1.6)*.004);
+      vec3 tc = t.rgb / max(t.a,.001) + .05*sin(vec3(0.,2.,4.) + t.a*4. + time*.3);
+      float ta = smoothstep(0.,.9,t.a)*.7;
+      gl_FragColor = vec4(clamp(tc,0.,1.)*ta, ta);
+      return;
+    }
     float field = 0.;
     vec3 mixc = vec3(0.);
-    for(int i=0;i<${N + 1};i++){
+    for(int i=1;i<${N + 1};i++){
       vec2 d = p - blob[i].xy;
       vec2 v = blob[i].zw;
       float s = min(length(v)*55., 1.8);              // растяжение от скорости
@@ -62,7 +69,7 @@
     mixc /= max(field,.0001);
     float shape = smoothstep(.55, 1.5, field);
 
-    if(mode < .5){            // след: растекается, деформируется, тает
+    {            // след: растекается, деформируется, тает
       vec2 px = 1./res;
       vec2 u = uv - flow(p)*px*1.1;
       vec4 c = texture2D(tex,u)*.4;
@@ -71,12 +78,10 @@
       c = max(c*fade - .003, 0.);
       float k = shape*.22;
       gl_FragColor = c*(1.-k) + vec4(mixc,1.)*k;
-    } else {                  // вывод на экран
-      vec4 t = texture2D(tex, uv + flow(p*1.6)*.006);
-      vec3 tc = t.rgb / max(t.a,.001);
-      tc += .12*sin(vec3(0.,2.,4.) + t.a*7. + time*.6);   // переливы
-      float ta = smoothstep(0.,.9,t.a)*.7;
-      gl_FragColor = vec4(clamp(tc,0.,1.)*ta, ta);
+      vec2 ba = blob[0].zw, pa = p - blob[0].xy + ba;   // непрерывный отрезок пути курсора
+      float h = clamp(dot(pa,ba)/max(dot(ba,ba),.000001), 0., 1.);
+      float g = exp(-dot(pa-ba*h, pa-ba*h)/.0007) * .22;
+      gl_FragColor = mix(gl_FragColor, vec4(col[0],1.), g);
     }
   }`;
 
@@ -133,12 +138,12 @@
   const fish = Array.from({ length: N }, (_, i) => {
     const x = Math.random() * innerWidth, y = Math.random() * innerHeight;
     return { x, y, z: 1 - i / N * .45,   // глубина: дальние меньше и бледнее
-             a: Math.random() * 6.28, v: 1, ph: i * 1.7, o: i * 2.4, ta: 0, fear: 0,
+             a: Math.random() * 6.28, v: 1, ph: i * 1.7, o: i * 2.4, ta: 0, fear: 0, amp: .05, rest: false,
              spine: Array.from({ length: SEG }, () => ({ x, y })) };
   });
   const data = new Float32Array((N + 1) * 4), colors = new Float32Array((N + 1) * 3);
-  let hx = 1, hy = 0, hue = 0, t = 0, last = performance.now(), acc = 0, prev = null, energy = 0;
-  let bubbles = [], rings = [];
+  let hue = 0, t = 0, last = performance.now(), acc = 0, prev = null, energy = 0;
+  let bubbles = [], rings = [], sparks = [], rib = null, aim = 0, dirHue = 0;
   const rgb = h => [0, 1, 2].map(c => .58 + .42 * Math.cos(h - c * 2.094));
   const css = (c, a = 1) => `rgba(${c.map(v => v * 255 | 0)},${a})`;
   const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -155,51 +160,63 @@
     t += 1 / 60;
     const m = Math.min(innerWidth, innerHeight);
     const scale = Math.max(.65, Math.min(1.2, m / 800)) * CFG.fishSize;
-    const cx = mouse ? mouse[0] : innerWidth * (.5 + .3 * Math.sin(t * .35));
-    const cy = mouse ? mouse[1] : innerHeight * (.5 + .25 * Math.sin(t * .55));
+    const cx = mouse ? mouse[0] : innerWidth * (.5 + .3 * Math.sin(t * .2));
+    const cy = mouse ? mouse[1] : innerHeight * (.5 + .25 * Math.sin(t * .31));
     const dx = prev ? cx - prev[0] : 0, dy = prev ? cy - prev[1] : 0, sp = Math.hypot(dx, dy);
     prev = [cx, cy];
     energy = Math.max(energy * .985, Math.min(sp / 12, 1));
-    if (sp > 1) { hx += (dx / sp - hx) * .08; hy += (dy / sp - hy) * .08; }
-    hue = Math.atan2(hy, hx) + t * .12;
-    // след самого курсора, пока он движется
-    data.set(mouse && sp > 1 ? [cx / m, (innerHeight - cy) / m, dx / m, -dy / m] : [-9, -9, 0, 0], 0);
+    if (sp > 2) aim = Math.atan2(dy, dx);
+    dirHue += Math.max(-.01, Math.min(.01, turnTo(dirHue, aim)));   // цвет меняется неспешно
+    hue = dirHue + t * .06;
+
+    if (!rib || !mouse) rib = Array.from({ length: 24 }, () => [cx, cy]);   // лента за курсором
+    rib.forEach((p, j) => { const q = j ? rib[j - 1] : [cx, cy]; p[0] += (q[0] - p[0]) * .5; p[1] += (q[1] - p[1]) * .5; });
+    if (mouse && sp > 4 && Math.random() < .4)
+      sparks.push({ x: cx, y: cy, vx: dx * .04 + Math.random() - .5, vy: dy * .04 + Math.random() - .5, life: 1, h: hue + Math.random() });
+    data.set(mouse && sp > .5 ? [cx / m, (innerHeight - cy) / m, dx / m, -dy / m] : [-9, -9, 0, 0], 0);
     colors.set(rgb(hue), 0);
 
     fish.forEach((f, i) => {
       f.len = 100 * f.z * scale;
-      f.o += (.007 + .013 * energy) * (1 + i * .07);       // в покое кружат медленнее
-      const R = (35 + i * 14) * scale;
-      const gx = cx + Math.cos(f.o) * R, gy = cy + Math.sin(f.o) * R * .7;
+      const R = (55 + i * 17) * scale;          // постоянное место возле курсора
+      const gx = cx + Math.cos(i * 2.4) * R, gy = cy + Math.sin(i * 2.4) * R * .7;
+      const dist = Math.hypot(gx - f.x, gy - f.y);
       f.fear *= .97;
+      if (f.fear > .25 || dist > 80 * scale) f.rest = false;
+      else if (dist < 30 * scale) f.rest = true;
       const want = f.fear > .25 ? Math.atan2(f.y - f.sy, f.x - f.sx)
-        : Math.atan2(gy - f.y, gx - f.x) + Math.sin(t * 2 + i) * .25;
-      const lim = .075 + f.fear * .2;
-      f.a += Math.max(-lim, Math.min(lim, turnTo(f.a, want)));
-      const speed = 1 + Math.min(Math.hypot(gx - f.x, gy - f.y) / 55, 4.5) + energy * 1.8 + f.fear * 7;
-      f.v += (speed * (.6 + .4 * f.z) - f.v) * (.04 + f.fear * .15);
-      f.x += Math.cos(f.a) * f.v; f.y += Math.sin(f.a) * f.v;
+        : f.rest ? Math.atan2(cy - f.y, cx - f.x) : Math.atan2(gy - f.y, gx - f.x);
+      const turn = turnTo(f.a, want), lim = f.rest ? .012 : .09 + f.fear * .2;
+      f.a += Math.max(-lim, Math.min(lim, turn));
+      // скорость зависит от расстояния, поэтому рыбка не наматывает круги
+      const speed = f.rest ? 0 : Math.min(dist * .03, 5.5 + energy * 1.5) * Math.max(.2, Math.cos(turn)) + f.fear * 7;
+      f.v += (speed * (.6 + .4 * f.z) - f.v) * (.05 + f.fear * .15);
+      f.x += Math.cos(f.a) * f.v; f.y += Math.sin(f.a) * f.v + Math.sin(t * 1.4 + i) * .12;
       for (const g of fish) {
         const ex = f.x - g.x, ey = f.y - g.y, d = Math.hypot(ex, ey), min = (f.len + (g.len || 0)) * .25;
         if (g !== f && d && d < min) { f.x += ex / d * (min - d) * .03; f.y += ey / d * (min - d) * .03; }
       }
       const s = f.spine;
       s[0].x = f.x; s[0].y = f.y;
-      for (let j = 1; j < SEG; j++) {
-        const q = s[j - 1], p = s[j], b = Math.atan2(p.y - q.y, p.x - q.x);
-        p.x = q.x + Math.cos(b) * f.len / SEG; p.y = q.y + Math.sin(b) * f.len / SEG;
+      let dir = f.a + Math.PI;
+      for (let j = 1; j < SEG; j++) {           // изгиб ограничен и выпрямляется
+        const q = s[j - 1], p = s[j];
+        dir += Math.max(-.12, Math.min(.12, turnTo(dir, Math.atan2(p.y - q.y, p.x - q.x)))) * .95;
+        p.x = q.x + Math.cos(dir) * f.len / SEG; p.y = q.y + Math.sin(dir) * f.len / SEG;
       }
       const end = s[SEG - 1], pre = s[SEG - 2];
-      f.ta += turnTo(f.ta, Math.atan2(pre.y - end.y, pre.x - end.x)) * .18;   // хвост запаздывает
-      f.ph += .08 + f.v * .04;
+      f.ta += turnTo(f.ta, Math.atan2(pre.y - end.y, pre.x - end.x)) * .18;
+      f.ph += .045 + f.v * .045;
+      f.amp = .045 + Math.min(f.v, 4) * .015;
       f.c = rgb(hue + i * .8); f.c2 = rgb(hue + i * .8 + 1.6);
-      if (Math.random() < .002 + f.v * .001) bubbles.push({ x: f.x, y: f.y, r: 1.5 + Math.random() * 3, life: 1 });
-      data.set([end.x / m, (innerHeight - end.y) / m, Math.cos(f.a) * f.v / m, -Math.sin(f.a) * f.v / m], (i + 1) * 4);
+      if (Math.random() < .0015 + f.v * .001) bubbles.push({ x: f.x, y: f.y, r: 1.5 + Math.random() * 3, life: 1 });
+      data.set(f.v > .5 ? [end.x / m, (innerHeight - end.y) / m, Math.cos(f.a) * f.v / m, -Math.sin(f.a) * f.v / m] : [-9, -9, 0, 0], (i + 1) * 4);
       colors.set(f.c, (i + 1) * 3);
     });
     for (const b of bubbles) { b.y -= .4 + b.r * .12; b.x += Math.sin(t * 3 + b.r * 9) * .3; b.life -= .008; }
     for (const r of rings) { r.r += 4; r.life -= .02; }
-    bubbles = bubbles.filter(b => b.life > 0); rings = rings.filter(r => r.life > 0);
+    for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy *= .96; p.life -= .022; }
+    bubbles = bubbles.filter(b => b.life > 0); rings = rings.filter(r => r.life > 0); sparks = sparks.filter(p => p.life > 0);
   }
 
   function smooth(p) {
@@ -223,7 +240,7 @@
     const pts = s.map((p, j) => {
       const q = s[Math.max(j - 1, 0)], r = s[Math.min(j + 1, SEG - 1)];
       const a = Math.atan2(q.y - r.y, q.x - r.x), k = j / (SEG - 1);
-      const nx = -Math.sin(a), ny = Math.cos(a), w = Math.sin(f.ph - k * 5.5) * l * .1 * k * k;
+      const nx = -Math.sin(a), ny = Math.cos(a), w = Math.sin(f.ph - k * 5.5) * l * f.amp * k * k;
       return { x: p.x + nx * w, y: p.y + ny * w, nx, ny, a, w: l * .17 * Math.sin(Math.PI * (k * .84 + .13)) };
     });
     const [head, eye] = pts, end = pts[SEG - 1], fin = pts[4];
@@ -281,6 +298,21 @@
   function render() {
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     ctx.globalAlpha = 1;
+    if (rib) {
+      const a = rib[0], b = rib[23];
+      const side = w => rib.map((p, j) => {
+        const q = rib[Math.max(j - 1, 0)], r = rib[Math.min(j + 1, 23)];
+        const x = r[0] - q[0], y = r[1] - q[1], d = Math.hypot(x, y) || 1, k = w * (1 - j / 23);
+        return [p[0] - y / d * k, p[1] + x / d * k];
+      });
+      const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
+      g.addColorStop(0, css(rgb(hue), .75)); g.addColorStop(1, css(rgb(hue + 1.5), 0));
+      ctx.fillStyle = g; ctx.shadowColor = css(rgb(hue), .9); ctx.shadowBlur = 22;
+      smooth([...side(8), ...side(-8).reverse()]);
+      ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.55)';
+      smooth([...side(2.2), ...side(-2.2).reverse()]);
+    }
+    for (const p of sparks) circle(p.x, p.y, 2.4 * p.life, css(rgb(p.h), p.life));
     for (const r of rings) {
       circle(r.x, r.y, r.r, css(rgb(hue), r.life * .7), 2);
       circle(r.x, r.y, r.r * .6, css(rgb(hue + 2), r.life * .4), 1);
