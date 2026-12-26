@@ -1,0 +1,42 @@
+/* Improved EVOL fish cursor layers — full-page background behind site content. */
+.evol-fish-liquid,
+.evol-fish-sprites {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
+.evol-fish-liquid {
+  opacity: .78;
+  filter: saturate(1.2) contrast(1.03);
+}
+
+.evol-fish-sprites {
+  opacity: .94;
+}
+
+html[data-theme="light"] .evol-fish-liquid {
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="dark"] .evol-fish-liquid {
+  opacity: .7;
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 760px) {
+  .evol-fish-liquid { opacity: .64; }
+  .evol-fish-sprites { opacity: .82; }
+  html[data-theme="light"] .evol-fish-liquid { opacity: .62; }
+  html[data-theme="dark"] .evol-fish-liquid { opacity: .58; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evol-fish-liquid,
+  .evol-fish-sprites { display: none !important; }
+}
