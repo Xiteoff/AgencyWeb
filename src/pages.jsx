@@ -118,3 +118,49 @@ export function ConsentPage() {
     </section>
   );
 }
+
+const SIGNS = [
+  ['Клиенты ждут ответа', 'Вечерние и выходные заявки остаются без реакции.'],
+  ['Вопросы повторяются', 'Сотрудники весь день называют цены, адрес и график.'],
+  ['Данные переносят руками', 'Из чатов в таблицы, из таблиц в CRM.'],
+  ['Заявки теряются', 'Никто не помнит, кому и когда перезвонить.'],
+  ['Отчёты собирают часами', 'Цифры появляются, когда решать уже поздно.'],
+];
+
+export function Signs({ onContact }) {
+  const [on, setOn] = useState([]);
+  const toggle = (i) => setOn(on.includes(i) ? on.filter((x) => x !== i) : [...on, i]);
+  return (
+    <div className="ev-block">
+      <h2>5 признаков, что компании нужен ИИ</h2>
+      <p>Отметьте то, что похоже на вас.</p>
+      <ul className="ev-signs">
+        {SIGNS.map(([title, text], i) => <li key={title}><label><input type="checkbox" checked={on.includes(i)} onChange={() => toggle(i)} /><span><strong>{title}</strong><small>{text}</small></span></label></li>)}
+      </ul>
+      <div className="ev-block-foot" aria-live="polite">
+        <span>{on.length === 0 ? 'Пока ничего не отмечено' : `Отмечено ${on.length} из 5: ${on.length === 1 ? 'начните с одного процесса' : 'есть что автоматизировать'}`}</span>
+        <button className="button button-dark" type="button" onClick={onContact}>Разобрать мой случай</button>
+      </div>
+    </div>
+  );
+}
+
+const PLANS = [
+  ['Пилот', 'Один процесс, например ответы на частые вопросы.'],
+  ['Рабочее решение', 'ИИ-помощник с вашей базой знаний и приёмом заявок.'],
+  ['Комплекс', 'Несколько процессов, связки сервисов и отчёты.'],
+];
+
+export function AiPrice({ onContact }) {
+  return (
+    <div className="ev-block">
+      <h2>Сколько стоит внедрение ИИ</h2>
+      <p>Зависит от числа процессов, нужных интеграций и объёма ваших материалов.</p>
+      <div className="ev-plans">
+        {PLANS.map(([name, text], i) => <article key={name}><h3>{name}</h3><p>{text}</p><b>{site.aiPrices[i] || 'Цена после разбора'}</b></article>)}
+      </div>
+      <p>Отдельно оплачиваются нейросеть и сервер: расходы зависят от нагрузки.</p>
+      <button className="button button-dark" type="button" onClick={onContact}>Рассчитать стоимость</button>
+    </div>
+  );
+}

@@ -76,3 +76,39 @@ h1 em, h2 em { background: linear-gradient(90deg, #8b5cf6, #06b6d4, #ec4899, #8b
 .legal mark { background: #fde68a; color: #111; padding: 0 4px; border-radius: 4px; }
 .dialog-consent { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 8px; }
 .dialog-consent input { width: auto !important; flex: none; margin-top: 3px; }
+
+/* непрозрачные блоки: рыбки не мешают читать */
+html:root:root body main > section:not(.ev-hero), body footer { background-color: #fff !important; }
+html:root:root[data-theme="dark"] body main > section:not(.ev-hero), html[data-theme="dark"] body footer { background-color: #000 !important; }
+
+.ev-block { --t: #17131f; --m: #5d5670; padding: clamp(22px, 3vw, 40px); border-radius: 22px; background: #f6f3fd; color: var(--t); }
+html[data-theme="dark"] .ev-block { --t: #f4f0fc; --m: #b6adca; background: #15101f; }
+.ev-block h2 { margin: 0 0 8px !important; font-size: clamp(1.7rem, 3vw, 2.5rem) !important; line-height: 1.15; color: var(--t) !important; }
+.ev-block p { color: var(--m) !important; }
+.ev-signs { display: grid; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+.ev-signs label { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid rgba(139,92,246,.25); border-radius: 12px; cursor: pointer; transition: translate .25s, border-color .25s, background-color .25s; }
+.ev-signs label:hover { translate: 6px 0; border-color: #8b5cf6; }
+.ev-signs label:has(:checked) { border-color: #8b5cf6; background-color: rgba(139,92,246,.16); }
+.ev-signs input { flex: none; width: 18px; height: 18px; accent-color: #8b5cf6; }
+.ev-signs strong, .ev-signs small { display: block; }
+.ev-signs small { font-size: .85rem; color: var(--m); }
+.ev-block-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ev-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0; }
+.ev-plans article { display: flex; flex-direction: column; gap: 8px; padding: 18px; border: 1px solid rgba(139,92,246,.25); border-radius: 14px; transition: translate .3s, box-shadow .3s; }
+.ev-plans article:hover { translate: 0 -6px; box-shadow: 0 16px 32px -14px rgba(124,77,204,.6); }
+.ev-plans h3 { margin: 0; font-size: 1.05rem; color: var(--t) !important; }
+.ev-plans p { flex: 1; margin: 0; font-size: .87rem; }
+.ev-plans b { color: #8b5cf6; }
+
+/* карточки «Инструменты»: без белой вспышки */
+@property --ev-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.services-grid .service-card, .services-grid .service-card:hover { background: linear-gradient(150deg, #2b1f42, #171221) !important; border-color: rgba(167,139,250,.25) !important; }
+.services-grid .service-card { transition: translate .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s, opacity .5s !important; }
+.services-grid .service-card:hover { translate: 0 -8px; box-shadow: 0 24px 48px -16px rgba(124,77,204,.7) !important; }
+.services-grid .service-card h3, .services-grid .service-card strong { color: #fff !important; }
+.services-grid .service-card p { color: #c9c0d8 !important; }
+.service-card .spot { border-radius: inherit; transition: opacity .45s !important; }
+.service-card .spot::after { content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit; background: conic-gradient(from var(--ev-angle), #8b5cf6, #06b6d4, #ec4899, #8b5cf6); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: ev-spin 3s linear infinite; }
+.service-card svg { transition: rotate .4s, scale .4s; }
+.service-card:hover svg { rotate: -6deg; scale: 1.15; }
+@keyframes ev-spin { to { --ev-angle: 360deg; } }
