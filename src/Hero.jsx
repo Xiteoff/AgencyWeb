@@ -30,18 +30,17 @@ export default function Hero({ onContact }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [tab, setTab] = useState(0);
   const [done, setDone] = useState(calm ? 9 : 0);
-  const [held, setHeld] = useState(false);
   const steps = SCENARIOS[tab][1];
   const finished = done >= steps.length;
 
   useEffect(() => {
-    if (calm || (finished && held)) return undefined;   // пока читают, сценарий не меняется
+    if (calm) return undefined;
     const id = setTimeout(() => {
       if (finished) setTab((tab + 1) % SCENARIOS.length);
       setDone(finished ? 0 : done + 1);
     }, finished ? 3500 : done ? 1100 : 600);
     return () => clearTimeout(id);
-  }, [tab, done, held, finished, calm]);
+  }, [tab, done, finished, calm]);
 
   const glow = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -63,9 +62,9 @@ export default function Hero({ onContact }) {
           </div>
           <p className="ev-note">Боты в Telegram и VK, AI-помощники, сайты для заявок.</p>
         </div>
-        <div className="ev-flow" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
+        <div className="ev-flow">
           <div className="ev-tabs">
-            {SCENARIOS.map(([name], i) => <button key={name} type="button" aria-pressed={i === tab} onClick={() => { setTab(i); setDone(calm ? 9 : 0); }}>{name}</button>)}
+            {SCENARIOS.map(([name], i) => <span key={name} className={i === tab ? 'is-active' : ''}>{name}</span>)}
           </div>
           <ol>
             {steps.map(([time, title, text], i) => (

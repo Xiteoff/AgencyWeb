@@ -77,9 +77,6 @@ h1 em, h2 em { background: linear-gradient(90deg, #8b5cf6, #06b6d4, #ec4899, #8b
 .dialog-consent { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 8px; }
 .dialog-consent input { width: auto !important; flex: none; margin-top: 3px; }
 
-/* непрозрачные блоки: рыбки не мешают читать */
-html:root:root body main > section:not(.ev-hero), body footer { background-color: #fff !important; }
-html:root:root[data-theme="dark"] body main > section:not(.ev-hero), html[data-theme="dark"] body footer { background-color: #000 !important; }
 
 .ev-block { --t: #17131f; --m: #5d5670; padding: clamp(22px, 3vw, 40px); border-radius: 22px; background: #f6f3fd; color: var(--t); }
 html[data-theme="dark"] .ev-block { --t: #f4f0fc; --m: #b6adca; background: #15101f; }
@@ -112,3 +109,15 @@ html[data-theme="dark"] .ev-block { --t: #f4f0fc; --m: #b6adca; background: #151
 .service-card svg { transition: rotate .4s, scale .4s; }
 .service-card:hover svg { rotate: -6deg; scale: 1.15; }
 @keyframes ev-spin { to { --ev-angle: 360deg; } }
+
+/* непрозрачны только карточки и калькулятор: рыбки плавают вокруг них */
+.calc-box, .page-card, .page details, .contact-dialog, .ev-block, .legal .container { background-color: #f6f3fd !important; }
+.legal .container { padding: 28px; border-radius: 18px; }
+.offer-panel { background-color: #efe8f4 !important; }
+.case-card { background-color: #f7f1e8 !important; }
+.review-panel { background-color: #1b1430 !important; }
+html[data-theme="dark"] :is(.calc-box, .page-card, .page details, .contact-dialog, .ev-block, .legal .container, .offer-panel, .case-card) { background-color: #15101f !important; }
+/* мягкий ореол, чтобы заголовки читались поверх рыбок без сплошного фона */
+.section-heading :is(h2, p), .calc > .container > :is(h2, p), .page > .container > :is(h1, p, .eyebrow) { text-shadow: 0 0 8px #fff, 0 0 16px #fff; }
+html[data-theme="dark"] :is(.section-heading h2, .section-heading p, .calc > .container > h2, .calc > .container > p, .page > .container > h1, .page > .container > p, .page > .container > .eyebrow) { text-shadow: 0 0 8px #000, 0 0 16px #000; }
+h1 em, h2 em { text-shadow: none !important; }
