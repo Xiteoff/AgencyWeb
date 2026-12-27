@@ -1,5 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { site, services, demoCases, processSteps, faqs } from './data/site.js';
+import { Wave, ServicesPage, AboutPage, FaqPage, ContactsPage, Calculator, ConsentPage, CONSENT_VERSION } from './pages.jsx';
+import Hero from './Hero.jsx';
+
+const pages = { '#/services': ServicesPage, '#/about': AboutPage, '#/faq': FaqPage, '#/contacts': ContactsPage, '#/consent': ConsentPage };
+const formReady = Boolean(site.formEndpoint && site.privacyPolicyUrl && Object.values(site.operator).every(Boolean));
 
 const images = {
   hero: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1800&q=90',
@@ -13,16 +18,16 @@ const images = {
 };
 
 const navigation = [
-  { label: 'Услуги', href: '#services' },
+  { label: 'Услуги', href: '#/services' },
   { label: 'Кейсы', href: '#cases' },
-  { label: 'О нас', href: '#about' },
-  { label: 'Отзывы', href: '#reviews' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'О нас', href: '#/about' },
+  { label: 'FAQ', href: '#/faq' },
+  { label: 'Контакты', href: '#/contacts' },
 ];
 
 const serviceSummaries = [
-  'Сайты, которые ведут к действию.',
   'Боты и сценарии без рутины.',
+  'Сайты, которые ведут к действию.',
   'Умные помощники для команды.',
   'Цельный образ вашего бренда.',
   'Тексты, которые объясняют ценность.',
@@ -78,7 +83,7 @@ function Header({ onContact, onFaq, themePreference, onThemeChange }) {
 
   useEffect(() => {
     const targets = navigation
-      .map((item) => document.querySelector(item.href))
+      .map((item) => document.getElementById(item.href.slice(1)))
       .filter(Boolean);
     if (!('IntersectionObserver' in window)) return undefined;
     const observer = new IntersectionObserver((entries) => {
@@ -116,7 +121,7 @@ function Header({ onContact, onFaq, themePreference, onThemeChange }) {
           <span /><span />
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
-          {navigation.map((item) => <a key={item.href} className={'nav-link' + (activeHref === item.href ? ' is-active' : '')} href={item.href} aria-current={activeHref === item.href ? 'location' : undefined} onClick={(event) => { setMenuOpen(false); if (item.label === 'FAQ') { event.preventDefault(); onFaq(); } }}>{item.label}</a>)}
+          {navigation.map((item) => { const on = (window.location.hash.startsWith('#/') ? window.location.hash : activeHref) === item.href; return <a key={item.href} className={'nav-link' + (on ? ' is-active' : '')} href={item.href} aria-current={on ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.label}</a>; })}
           <label className="theme-picker" aria-label="Цветовая тема">
             <span aria-hidden="true">◐</span>
             <select value={themePreference} onChange={(event) => onThemeChange(event.target.value)} aria-label="Выбрать цветовую тему">
@@ -135,7 +140,6 @@ function Header({ onContact, onFaq, themePreference, onThemeChange }) {
 function SectionHeading({ number, title, text, action, actionLabel = 'Все услуги' }) {
   return (
     <div className="section-heading">
-      <span className="section-number">{number}</span>
       <div className="section-heading-copy">
         <h2>{title}</h2>
         {text && <p>{text}</p>}
@@ -145,62 +149,8 @@ function SectionHeading({ number, title, text, action, actionLabel = 'Все у�
   );
 }
 
-function Hero({ onContact }) {
-  return (
-    <section className="hero" id="top">
-      <div className="hero-photo">
-        <img src={images.hero} alt="" aria-hidden="true" fetchPriority="high" />
-        <div className="hero-photo-overlay" />
-        <div className="hero-tech-grid" aria-hidden="true" />
-        <div className="hero-circuit-lines" aria-hidden="true">
-          <span className="circuit-trace circuit-trace-one" />
-          <span className="circuit-trace circuit-trace-two" />
-          <span className="circuit-trace circuit-trace-three" />
-        </div>
-        <div className="hero-photo-note">Современные инструменты<br />для роста вашего бизнеса <span>↙</span></div>
-      </div>
-      <div className="growth-visual growth-logo-visual" aria-hidden="true">
-        <div className="sun-aura" />
-        <div className="sun-rays sun-rays-wide" />
-        <div className="sun-rays sun-rays-fine" />
-        <div className="growth-orbit growth-orbit-outer">
-          <span className="growth-node growth-node-one" />
-          <span className="growth-node growth-node-two" />
-          <span className="growth-node growth-node-three" />
-        </div>
-        <div className="growth-orbit growth-orbit-inner">
-          <span className="growth-node growth-node-four" />
-          <span className="growth-node growth-node-five" />
-        </div>
-        <div className="sun-core">
-          <span className="core-glass-shine" />
-          <span className="sun-core-symbol">↗</span>
-          <strong>EVOL</strong>
-          <small>GROWTH IN MOTION</small>
-          <span className="core-bottom-index">DIGITAL STUDIO · 2026</span>
-        </div>
-      </div>
-      <div className="container hero-container">
-        <div className="hero-copy">
-          <div className="breadcrumb">СТРАТЕГИЯ <i /> DIGITAL <i /> РЕЗУЛЬТАТ</div>
-          <h1>Двигаем бизнес<br /><em>вперёд.</em></h1>
-          <p>Стратегия. Диджитал. Результат.</p>
-          <div className="hero-actions">
-            <button className="button button-dark" type="button" onClick={onContact}>Обсудить проект <Arrow /></button>
-            <a className="button button-outline hero-secondary-link" href="#services">Узнать больше <span className="hero-circle-arrow"><Arrow diagonal /></span></a>
-          </div>
-          <div className="hero-stats">
-            <div><strong>01</strong><small>Стратегия</small></div>
-            <div><strong>02</strong><small>Digital</small></div>
-            <div><strong>03</strong><small>Рост</small></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 function Services({ onContact }) {
-  const serviceIcons = ['website', 'bot', 'ai', 'visual', 'text'];
+  const serviceIcons = ['bot', 'website', 'ai', 'visual', 'text'];
   return (
     <section className="section services-section" id="services">
       <div className="container">
@@ -208,11 +158,11 @@ function Services({ onContact }) {
           number="01"
           title={<>Инструменты для роста</>}
           text="Не набор услуг. Решения под вашу задачу."
-          action={() => document.querySelector(".services-grid")?.scrollIntoView({ behavior: "smooth", block: "center" })}
         />
         <div className="services-grid">
           {services.map((service, index) => (
-            <a className="service-card" href="#contact" key={service.number} onClick={(event) => { event.preventDefault(); onContact(); }}>
+            <a className="service-card" href="#/services" key={service.number}>
+              <span className="spot" aria-hidden="true" />
               <span className="service-icon"><ServiceIcon type={serviceIcons[index]} /></span>
               <h3>{service.title}</h3>
               <p className="service-summary">{serviceSummaries[index]}</p>
@@ -295,11 +245,9 @@ function Cases({ onContact }) {
     <section className="section cases-section" id="cases">
       <div className="container cases-container">
         <SectionHeading
-          number="03"
+          number="02"
           title={<>Проекты и опыт</>}
           text="Реальные задачи. Продуманные решения. Честный результат."
-          action={() => moveTo(0)}
-          actionLabel="Все кейсы"
         />
         <div className="cases-track-wrap">
           <button className="case-nav case-nav-prev" type="button" aria-label="Предыдущий кейс" onClick={() => moveTo(active - 1)}><Arrow left /></button>
@@ -311,7 +259,7 @@ function Cases({ onContact }) {
                   <span className="case-demo-tag">МЕСТО ДЛЯ КЕЙСА</span>
                 </div>
                 <div className="case-content">
-                  <span className="case-category">{item.category}</span>
+                  <span className="case-category">{item.category.replace(/^\d+ \/ /, '')}</span>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
                   <button className="case-link" type="button" onClick={onContact}>Обсудить похожую задачу <Arrow diagonal /></button>
@@ -332,7 +280,7 @@ function ProcessAndReview() {
   return (
     <section className="process-review">
       <div className="process-panel">
-        <div className="process-heading"><span className="section-number">04</span><div><h2>Понятно. По шагам.</h2><p>От первой идеи до запуска.</p></div></div>
+        <div className="process-heading"><div><h2>Понятно. По шагам.</h2><p>От первой идеи до запуска.</p></div></div>
         <div className="process-steps">
           {processSteps.map((step) => (
             <article className="process-step" key={step.number}>
@@ -353,7 +301,6 @@ function ProcessAndReview() {
           <div className="review-author"><span className="review-avatar">E</span><span><strong>EVOL</strong><small>Место для имени и компании</small></span></div>
           <div className="review-stars" aria-label="Место для оценки клиента">МЕСТО ДЛЯ РЕАЛЬНОГО ОТЗЫВА</div>
         </div>
-        <span className="review-switch">01 / 01</span>
       </aside>
     </section>
   );
@@ -379,7 +326,7 @@ function Footer({ onFaq }) {
       <div className="container footer-inner">
         <Logo footer />
         <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="#services">Услуги</a><a href="#cases">Кейсы</a><a href="#about">О нас</a><a href="#reviews">Отзывы</a><button type="button" onClick={onFaq}>FAQ</button>
+          <a href="#/services">Услуги</a><a href="#cases">Кейсы</a><a href="#/about">О нас</a><a href="#/faq">FAQ</a><a href="#/contacts">Контакты</a><a href="#/consent">Согласие на обработку данных</a>
         </nav>
         <div className="footer-socials">
           {site.telegramUrl && <a href={site.telegramUrl} target="_blank" rel="noreferrer" aria-label="Telegram">TG</a>}
@@ -392,12 +339,12 @@ function Footer({ onFaq }) {
   );
 }
 
-function ContactDialog({ open, onClose }) {
+function ContactDialog({ open, onClose, inline }) {
   const [status, setStatus] = useState({ type: '', message: '' });
   const firstField = useRef(null);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || inline) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     firstField.current?.focus();
@@ -415,12 +362,15 @@ function ContactDialog({ open, onClose }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!site.formEndpoint || !site.privacyPolicyUrl) {
+    if (status.type === 'sending') return;
+    if (!formReady) {
       setStatus({ type: 'notice', message: 'Форма пока работает в демонстрационном режиме. Для приёма заявок нужно подключить обработчик и политику обработки персональных данных.' });
       return;
     }
     const form = event.currentTarget;
     const payload = Object.fromEntries(new FormData(form).entries());
+    Object.assign(payload, { consentVersion: CONSENT_VERSION, consentAt: new Date().toISOString() });
+    setStatus({ type: 'sending', message: 'Отправляем…' });
     try {
       const response = await fetch(site.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (!response.ok) throw new Error('Request failed');
@@ -432,8 +382,8 @@ function ContactDialog({ open, onClose }) {
   }
 
   return (
-    <div className="contact-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="contact-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div className={'contact-backdrop' + (inline ? ' contact-inline' : '')} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="contact-dialog" role={inline ? undefined : 'dialog'} aria-modal="true" aria-labelledby="dialog-title">
         <button className="dialog-close" type="button" aria-label="Закрыть форму" onClick={onClose}>×</button>
         <span className="eyebrow">EVOL / CONTACT</span>
         <h2 id="dialog-title">Расскажите<br /><em>о вашей задаче</em></h2>
@@ -449,9 +399,10 @@ function ContactDialog({ open, onClose }) {
             </select>
           </label>
           <label>Коротко о задаче<textarea name="message" rows="3" placeholder="Что хотите улучшить в бизнесе?" /></label>
-          {site.privacyPolicyUrl && <label className="dialog-consent"><input type="checkbox" name="consent" value="yes" required /><span>Согласен(на) с <a href={site.privacyPolicyUrl} target="_blank" rel="noreferrer">политикой обработки персональных данных</a>.</span></label>}
+          <label className="dialog-consent"><input type="checkbox" name="consent" value="yes" required /><span>Даю <a href="#/consent" target="_blank" rel="noreferrer">согласие на обработку персональных данных</a></span></label>
+          {site.privacyPolicyUrl && <p className="dialog-note"><a href={site.privacyPolicyUrl} target="_blank" rel="noreferrer">Политика обработки персональных данных</a></p>}
           <button className="button button-dark dialog-submit" type="submit">Отправить заявку <Arrow /></button>
-          {!site.formEndpoint || !site.privacyPolicyUrl ? <p className="dialog-note">Демонстрационная форма. Подключите обработчик заявок и политику конфиденциальности в src/data/site.js перед публикацией.</p> : <p className="dialog-note">Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.</p>}
+          {!formReady ? <p className="dialog-note">Демонстрационная форма. Подключите обработчик заявок и политику конфиденциальности в src/data/site.js перед публикацией.</p> : null}
           {status.message && <p className={'dialog-status ' + status.type} role="status">{status.message}</p>}
         </form>
       </section>
@@ -459,31 +410,8 @@ function ContactDialog({ open, onClose }) {
   );
 }
 
-function FAQDialog({ open, onClose }) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-  if (!open) return null;
-  return (
-    <div className="contact-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="contact-dialog faq-dialog" role="dialog" aria-modal="true" aria-labelledby="faq-dialog-title">
-        <button className="dialog-close" type="button" aria-label="Закрыть вопросы" onClick={onClose}>×</button>
-        <span className="eyebrow">EVOL / FAQ</span>
-        <h2 id="faq-dialog-title">Частые<br /><em>вопросы</em></h2>
-        <div className="faq-dialog-list">
-          {faqs.map((item, index) => <details key={item.question} open={index === 0}><summary>{item.question}<b>+</b></summary><p>{item.answer}</p></details>)}
-        </div>
-      </section>
-    </div>
-  );
-}
-
 export default function App() {
   const [contactOpen, setContactOpen] = useState(false);
-  const [faqOpen, setFaqOpen] = useState(false);
   const [themePreference, setThemePreference] = useState(() => {
     try {
       const saved = window.localStorage.getItem('evol-theme');
@@ -511,10 +439,10 @@ export default function App() {
     setThemePreference(nextTheme);
     try { window.localStorage.setItem('evol-theme', nextTheme); } catch { /* storage may be unavailable */ }
   };
+  const [route, setRoute] = useState(() => window.location.hash);
+  const Page = pages[route];
   const openContact = () => setContactOpen(true);
-  const closeContact = () => setContactOpen(false);
-  const openFaq = () => setFaqOpen(true);
-  const closeFaq = () => setFaqOpen(false);
+  const closeContact = useCallback(() => setContactOpen(false), []);
 
   useEffect(() => {
     const revealItems = document.querySelectorAll('.section-heading, .service-card, .why-panel-heading, .why-benefit, .offer-panel, .case-card, .process-step, .review-card');
@@ -537,22 +465,54 @@ export default function App() {
       observer.disconnect();
       document.documentElement.classList.remove('has-reveal');
     };
+  }, [route]);
+
+  useEffect(() => {
+    const onHash = () => setRoute(window.location.hash);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    const target = route && document.getElementById(route.slice(1));
+    if (target) target.scrollIntoView();
+    else if (route) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [route]);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return undefined;
+    let last = null;
+    const tilt = (event) => {
+      const card = event.target.closest?.('.service-card, .case-card, .page-card');
+      if (last && last !== card) last.style.rotate = '';
+      last = card;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const x = (event.clientX - r.left) / r.width, y = (event.clientY - r.top) / r.height;
+      card.style.rotate = `${0.5 - y} ${x - 0.5} 0 ${Math.hypot(x - 0.5, y - 0.5) * 10}deg`;
+      card.style.setProperty('--mx', x * 100 + '%');
+      card.style.setProperty('--my', y * 100 + '%');
+    };
+    window.addEventListener('pointermove', tilt, { passive: true });
+    return () => window.removeEventListener('pointermove', tilt);
   }, []);
 
   return (
     <>
-      <Header onContact={openContact} onFaq={openFaq} themePreference={themePreference} onThemeChange={changeTheme} />
-      <main>
+      <Header key={Page ? route : 'home'} onContact={openContact} themePreference={themePreference} onThemeChange={changeTheme} />
+      <main key={'main' + (Page ? route : '')}>
+        {Page ? <Page onContact={openContact}>{route === '#/contacts' && <ContactDialog open inline onClose={() => {}} />}</Page> : <>
         <Hero onContact={openContact} />
         <Services onContact={openContact} />
+        <Calculator onContact={openContact} />
         <WhySection onContact={openContact} />
         <Cases onContact={openContact} />
         <ProcessAndReview />
         <CTA onContact={openContact} />
+      </>}
       </main>
-      <Footer onFaq={openFaq} />
-      <ContactDialog open={contactOpen} onClose={closeContact} />
-      <FAQDialog open={faqOpen} onClose={closeFaq} />
+      <Footer />
+      {contactOpen && <ContactDialog open onClose={closeContact} />}
     </>
   );
 }
