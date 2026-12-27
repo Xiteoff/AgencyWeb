@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { site, services, demoCases, processSteps, faqs } from './data/site.js';
-import { Wave, ServicesPage, AboutPage, FaqPage, ContactsPage, Calculator, ConsentPage, CONSENT_VERSION } from './pages.jsx';
+import { Wave, ServicesPage, AboutPage, FaqPage, ContactsPage, Calculator, ConsentPage, CONSENT_VERSION, Signs, AiPrice } from './pages.jsx';
 import Hero from './Hero.jsx';
 
 const pages = { '#/services': ServicesPage, '#/about': AboutPage, '#/faq': FaqPage, '#/contacts': ContactsPage, '#/consent': ConsentPage };
@@ -184,20 +184,7 @@ function WhySection({ onContact }) {
   ];
   return (
     <section className="why-offer" id="about">
-      <div className="why-panel">
-        <img src={images.why} alt="Тёплое рабочее пространство с ноутбуком и чашкой кофе" loading="lazy" />
-        <div className="why-panel-overlay" />
-        <div className="why-panel-heading"><span>ПОДХОД EVOL</span><h2>Меньше хаоса.<br /><em>Больше роста.</em></h2></div>
-        <div className="why-benefits">
-          {benefits.map((benefit) => (
-            <div className="why-benefit" key={benefit.title}>
-              <span className="why-benefit-icon"><ServiceIcon type={benefit.icon} /></span>
-              <strong>{benefit.title}</strong>
-            </div>
-          ))}
-        </div>
-        <div className="why-hand-note">Думать системно.<br />Действовать точнее. <span>↙</span></div>
-      </div>
+      <Signs onContact={onContact} />
       <aside className="offer-panel">
         <div className="offer-copy">
           <span className="eyebrow">EVOL / ПАРТНЁР ПО РАЗВИТИЮ</span>
@@ -276,21 +263,10 @@ function Cases({ onContact }) {
   );
 }
 
-function ProcessAndReview() {
+function ProcessAndReview({ onContact }) {
   return (
     <section className="process-review">
-      <div className="process-panel">
-        <div className="process-heading"><div><h2>Понятно. По шагам.</h2><p>От первой идеи до запуска.</p></div></div>
-        <div className="process-steps">
-          {processSteps.map((step) => (
-            <article className="process-step" key={step.number}>
-              <span className="step-number">{Number(step.number)}</span>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-            </article>
-          ))}
-        </div>
-      </div>
+      <AiPrice onContact={onContact} />
       <aside className="review-panel" id="reviews">
         <img src={images.offer} alt="Светлый интерьер офиса" loading="lazy" />
         <div className="review-panel-shade" />
@@ -507,7 +483,7 @@ export default function App() {
         <Calculator onContact={openContact} />
         <WhySection onContact={openContact} />
         <Cases onContact={openContact} />
-        <ProcessAndReview />
+        <ProcessAndReview onContact={openContact} />
         <CTA onContact={openContact} />
       </>}
       </main>

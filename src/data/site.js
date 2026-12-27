@@ -5,6 +5,8 @@ export const site = {
   brandDescriptor: 'Помогаем бизнесу развиваться и расти',
   // реквизиты оператора персональных данных: без них форма не отправляет заявки
   operator: { name: '', inn: '', address: '', email: '' },
+  // цены для блока про ИИ, например 'от 30 000 ₽': пилот, рабочее решение, комплекс
+  aiPrices: ['', '', ''],
   formEndpoint: '',
   privacyPolicyUrl: '',
   telegramUrl: '',
