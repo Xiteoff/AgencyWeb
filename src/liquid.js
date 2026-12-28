@@ -107,7 +107,7 @@
 
   let W, H, buf = [];
   function resize() {
-    const d = Math.min(devicePixelRatio || 1, 2);
+    const d = Math.min(devicePixelRatio || 1, 1.5);
     fc.width = innerWidth * d; fc.height = innerHeight * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
     const k = Math.min(1, 900 / Math.max(innerWidth, innerHeight)); // ради скорости
@@ -127,7 +127,9 @@
     gl.viewport(0, 0, W, H);
     gl.uniform2f(uRes, W, H);
   }
-  addEventListener('resize', resize);
+  let timer;
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 150); });
+  const glow = matchMedia('(pointer: coarse)').matches ? 0 : 1;   // на телефонах без свечения: быстрее
   resize();
 
   let mouse = null;
@@ -275,7 +277,7 @@
 
     const g = ctx.createLinearGradient(head.x, head.y, end.x, end.y);
     g.addColorStop(0, css(f.c)); g.addColorStop(1, css(f.c2));
-    ctx.fillStyle = g; ctx.shadowColor = css(f.c, .8); ctx.shadowBlur = l * .25;   // свечение
+    ctx.fillStyle = g; ctx.shadowColor = css(f.c, .8); ctx.shadowBlur = glow * l * .25;   // свечение
     smooth(body(1)); ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255,255,255,.2)'; smooth(body(.45));
 
@@ -307,7 +309,7 @@
       });
       const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
       g.addColorStop(0, css(rgb(hue), .75)); g.addColorStop(1, css(rgb(hue + 1.5), 0));
-      ctx.fillStyle = g; ctx.shadowColor = css(rgb(hue), .9); ctx.shadowBlur = 22;
+      ctx.fillStyle = g; ctx.shadowColor = css(rgb(hue), .9); ctx.shadowBlur = glow * 22;
       smooth([...side(8), ...side(-8).reverse()]);
       ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.55)';
       smooth([...side(2.2), ...side(-2.2).reverse()]);

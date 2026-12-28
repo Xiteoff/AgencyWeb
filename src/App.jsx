@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { site, services, demoCases, processSteps, faqs } from './data/site.js';
-import { Wave, ServicesPage, AboutPage, FaqPage, ContactsPage, Calculator, ConsentPage, CONSENT_VERSION, Signs, AiPrice } from './pages.jsx';
+import { site, services, demoCases } from './data/site.js';
+import { ServicesPage, AboutPage, FaqPage, ContactsPage, Calculator, ConsentPage, CONSENT_VERSION, Signs, AiPrice } from './pages.jsx';
 import Hero from './Hero.jsx';
 
 const pages = { '#/services': ServicesPage, '#/about': AboutPage, '#/faq': FaqPage, '#/contacts': ContactsPage, '#/consent': ConsentPage };
@@ -56,16 +56,16 @@ function ServiceIcon({ type }) {
   return <svg className="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type] || paths.website}</svg>;
 }
 
-function Logo({ footer = false }) {
+function Logo() {
   return (
-    <a className={footer ? 'brand brand-footer' : 'brand'} href="#top" aria-label="EVOL — на главную">
-      <span className="brand-word">{site.brandName}<span>↗</span></span>
-      <span className="brand-tagline">Помогаем бизнесу<br />развиваться и расти</span>
+    <a className="brand" href="#top" aria-label="EVOL, на главную">
+      <span className="brand-avatar" aria-hidden="true">E<img src="/avatar.png" alt="" data-brand="1" onError={(e) => { const img = e.currentTarget; if (img.src.endsWith('.png')) img.src = '/avatar.jpg'; else img.hidden = true; }} /></span>
+      <span className="brand-text"><strong>EVOL</strong><small>Помогаем бизнесу развиваться и расти</small></span>
     </a>
   );
 }
 
-function Header({ onContact, onFaq, themePreference, onThemeChange }) {
+function Header({ onContact, themePreference, onThemeChange }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
   const [compact, setCompact] = useState(false);
@@ -137,7 +137,7 @@ function Header({ onContact, onFaq, themePreference, onThemeChange }) {
   );
 }
 
-function SectionHeading({ number, title, text, action, actionLabel = 'Все услуги' }) {
+function SectionHeading({ title, text, action, actionLabel = 'Все услуги' }) {
   return (
     <div className="section-heading">
       <div className="section-heading-copy">
@@ -149,13 +149,13 @@ function SectionHeading({ number, title, text, action, actionLabel = 'Все у�
   );
 }
 
-function Services({ onContact }) {
+function Services() {
   const serviceIcons = ['bot', 'website', 'ai', 'visual', 'text'];
   return (
     <section className="section services-section" id="services">
       <div className="container">
         <SectionHeading
-          number="01"
+         
           title={<>Инструменты для роста</>}
           text="Не набор услуг. Решения под вашу задачу."
         />
@@ -176,12 +176,6 @@ function Services({ onContact }) {
 }
 
 function WhySection({ onContact }) {
-  const benefits = [
-    { icon: 'bolt', title: 'Вникаем в задачу' },
-    { icon: 'shield', title: 'Работаем прозрачно' },
-    { icon: 'heart', title: 'На связи после запуска' },
-    { icon: 'star', title: 'Держим фокус на цели' },
-  ];
   return (
     <section className="why-offer" id="about">
       <Signs onContact={onContact} />
@@ -232,7 +226,7 @@ function Cases({ onContact }) {
     <section className="section cases-section" id="cases">
       <div className="container cases-container">
         <SectionHeading
-          number="02"
+         
           title={<>Проекты и опыт</>}
           text="Реальные задачи. Продуманные решения. Честный результат."
         />
@@ -296,20 +290,16 @@ function CTA({ onContact }) {
   );
 }
 
-function Footer({ onFaq }) {
+function Footer() {
   return (
-    <footer className="site-footer" id="faq">
-      <div className="container footer-inner">
-        <Logo footer />
-        <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="#/services">Услуги</a><a href="#cases">Кейсы</a><a href="#/about">О нас</a><a href="#/faq">FAQ</a><a href="#/contacts">Контакты</a><a href="#/consent">Согласие на обработку данных</a>
-        </nav>
-        <div className="footer-socials">
-          {site.telegramUrl && <a href={site.telegramUrl} target="_blank" rel="noreferrer" aria-label="Telegram">TG</a>}
-          {site.vkUrl && <a href={site.vkUrl} target="_blank" rel="noreferrer" aria-label="ВКонтакте">VK</a>}
-          {site.email && <a href={'mailto:' + site.email} aria-label="Email">@</a>}
+    <footer className="ev-footer">
+      <div className="container">
+        <div className="ev-footer-card">
+          <div><Logo /><p>Боты, AI-помощники и сайты для заявок.</p><a className="button button-dark" href="#/contacts">Оставить заявку</a></div>
+          <nav aria-label="Разделы сайта"><b>Разделы</b><a href="#/services">Услуги</a><a href="#cases">Кейсы</a><a href="#/about">О нас</a><a href="#/faq">Частые вопросы</a></nav>
+          <nav aria-label="Связь и документы"><b>Связь</b><a href="#/contacts">Контакты</a>{site.telegramUrl && <a href={site.telegramUrl}>Telegram</a>}{site.vkUrl && <a href={site.vkUrl}>ВКонтакте</a>}{site.email && <a href={'mailto:' + site.email}>{site.email}</a>}<a href="#/consent">Согласие на обработку данных</a></nav>
         </div>
-        <span className="footer-copy">© {new Date().getFullYear()} EVOL. Все права защищены.</span>
+        <p className="ev-copy">© {new Date().getFullYear()} EVOL. Все права защищены.</p>
       </div>
     </footer>
   );
@@ -323,6 +313,7 @@ function ContactDialog({ open, onClose, inline }) {
     if (!open || inline) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const opener = document.activeElement;
     firstField.current?.focus();
     const onKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
@@ -330,9 +321,10 @@ function ContactDialog({ open, onClose, inline }) {
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
+      opener?.focus?.();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, onClose, inline]);
 
   if (!open) return null;
 
@@ -450,6 +442,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const titles = { '#/services': 'Услуги', '#/about': 'О нас', '#/faq': 'Частые вопросы', '#/contacts': 'Контакты', '#/consent': 'Согласие на обработку данных' };
+    document.title = titles[route] ? `${titles[route]} — EVOL` : 'EVOL — автоматизация бизнеса';
     const target = route && document.getElementById(route.slice(1));
     if (target) target.scrollIntoView();
     else if (route) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -479,7 +473,7 @@ export default function App() {
       <main key={'main' + (Page ? route : '')}>
         {Page ? <Page onContact={openContact}>{route === '#/contacts' && <ContactDialog open inline onClose={() => {}} />}</Page> : <>
         <Hero onContact={openContact} />
-        <Services onContact={openContact} />
+        <Services />
         <Calculator onContact={openContact} />
         <WhySection onContact={openContact} />
         <Cases onContact={openContact} />
