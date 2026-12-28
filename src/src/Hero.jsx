@@ -37,17 +37,18 @@ export default function Hero({ onContact }) {
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
+  const [held, setHeld] = useState(false);
   const steps = SCENARIOS[tab][1];
   const finished = done >= steps.length;
 
   useEffect(() => {
-    if (calm || !seen) return undefined;
+    if (calm || !seen || (finished && held)) return undefined;
     const id = setTimeout(() => {
       if (finished) setTab((tab + 1) % SCENARIOS.length);
       setDone(finished ? 0 : done + 1);
     }, finished ? 3500 : done ? 1100 : 600);
     return () => clearTimeout(id);
-  }, [tab, done, finished, calm, seen]);
+  }, [tab, done, finished, calm, seen, held]);
 
   const glow = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -69,14 +70,14 @@ export default function Hero({ onContact }) {
           </div>
           <p className="ev-note">Боты в Telegram и VK, AI-помощники, сайты для заявок.</p>
         </div>
-        <div className="ev-flow">
+        <div className="ev-flow" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
           <div className="ev-tabs">
-            {SCENARIOS.map(([name], i) => <span key={name} className={i === tab ? 'is-active' : ''}>{name}</span>)}
+            {SCENARIOS.map(([name], i) => <button key={name} type="button" aria-pressed={i === tab} onClick={() => { setTab(i); setDone(calm ? 9 : 0); }}>{name}</button>)}
           </div>
           <ol>
             {steps.map(([time, title, text], i) => (
               <li key={title} className={i < done ? 'is-done' : i === done ? 'is-now' : ''}>
-                <time>{time}</time><span className="ev-dot" aria-hidden="true">✓</span>
+                <time>{time}</time><span className="ev-dot" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.7l4.5-5.2" /></svg></span>
                 <div><strong>{title}</strong><small>{text}</small></div>
               </li>
             ))}
