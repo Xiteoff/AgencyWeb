@@ -83,7 +83,7 @@ export function Calculator({ onContact }) {
           </div>
           <div className="calc-box" aria-live="polite">
             <span>Рутина обходится в месяц</span><strong>{money(month * v.rate)}</strong>
-            <span>Можно освободить</span><strong>{saved} ч и {money(saved * v.rate)}</strong>
+            <span>Можно освободить в месяц</span><strong>{saved} ч и {money(saved * v.rate)}</strong>
             <small>Расчёт по вашим цифрам за 21 рабочий день, а не обещание результата.</small>
             <button className="button button-dark" type="button" onClick={onContact}>Разобрать мой процесс</button>
           </div>
@@ -120,11 +120,11 @@ export function ConsentPage() {
 }
 
 const SIGNS = [
-  ['Клиенты ждут ответа', 'Вечерние и выходные заявки остаются без реакции.'],
-  ['Вопросы повторяются', 'Сотрудники весь день называют цены, адрес и график.'],
-  ['Данные переносят руками', 'Из чатов в таблицы, из таблиц в CRM.'],
-  ['Заявки теряются', 'Никто не помнит, кому и когда перезвонить.'],
-  ['Отчёты собирают часами', 'Цифры появляются, когда решать уже поздно.'],
+  ['Клиенты ждут ответа', 'Вечерние и выходные заявки остаются без реакции.', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
+  ['Вопросы повторяются', 'Сотрудники весь день называют цены, адрес и график.', 'M4 5h16v11H9l-5 4z'],
+  ['Данные переносят руками', 'Из чатов в таблицы, из таблиц в CRM.', 'M4 8h13l-3-3M20 16H7l3 3'],
+  ['Заявки теряются', 'Никто не помнит, кому и когда перезвонить.', 'M12 4 3 20h18zM12 10v4M12 17v.5'],
+  ['Отчёты собирают часами', 'Цифры появляются, когда решать уже поздно.', 'M4 20h16M7 20v-7M12 20V6M17 20v-10'],
 ];
 
 export function Signs({ onContact }) {
@@ -134,8 +134,8 @@ export function Signs({ onContact }) {
     <div className="ev-block">
       <h2>5 признаков, что компании нужен ИИ</h2>
       <p>Отметьте то, что похоже на вас.</p>
-      <ul className="ev-signs">
-        {SIGNS.map(([title, text], i) => <li key={title}><label><input type="checkbox" checked={on.includes(i)} onChange={() => toggle(i)} /><span><strong>{title}</strong><small>{text}</small></span></label></li>)}
+      <ul className="ev-cells">
+        {SIGNS.map(([title, text, icon], i) => <li key={title}><button type="button" aria-pressed={on.includes(i)} onClick={() => toggle(i)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><strong>{title}</strong><small>{text}</small></button></li>)}
       </ul>
       <div className="ev-block-foot" aria-live="polite">
         <span>{on.length === 0 ? 'Пока ничего не отмечено' : `Отмечено ${on.length} из 5: ${on.length === 1 ? 'начните с одного процесса' : 'есть что автоматизировать'}`}</span>
