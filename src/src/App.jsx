@@ -56,11 +56,11 @@ function ServiceIcon({ type }) {
   return <svg className="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type] || paths.website}</svg>;
 }
 
-function Logo({ footer = false }) {
+function Logo() {
   return (
-    <a className={footer ? 'brand brand-footer' : 'brand'} href="#top" aria-label="EVOL — на главную">
-      <span className="brand-word">{site.brandName}<span>↗</span></span>
-      <span className="brand-tagline">Помогаем бизнесу<br />развиваться и расти</span>
+    <a className="brand" href="#top" aria-label="EVOL, на главную">
+      <span className="brand-avatar" aria-hidden="true">E<img src="/avatar.png" alt="" data-brand="1" onError={(e) => { const img = e.currentTarget; if (img.src.endsWith('.png')) img.src = '/avatar.jpg'; else img.hidden = true; }} /></span>
+      <span className="brand-text"><strong>EVOL</strong><small>Помогаем бизнесу развиваться и расти</small></span>
     </a>
   );
 }
@@ -292,18 +292,14 @@ function CTA({ onContact }) {
 
 function Footer() {
   return (
-    <footer className="site-footer" id="faq">
-      <div className="container footer-inner">
-        <Logo footer />
-        <nav className="footer-nav" aria-label="Навигация в подвале">
-          <a href="#/services">Услуги</a><a href="#cases">Кейсы</a><a href="#/about">О нас</a><a href="#/faq">FAQ</a><a href="#/contacts">Контакты</a><a href="#/consent">Согласие на обработку данных</a>
-        </nav>
-        <div className="footer-socials">
-          {site.telegramUrl && <a href={site.telegramUrl} target="_blank" rel="noreferrer" aria-label="Telegram">TG</a>}
-          {site.vkUrl && <a href={site.vkUrl} target="_blank" rel="noreferrer" aria-label="ВКонтакте">VK</a>}
-          {site.email && <a href={'mailto:' + site.email} aria-label="Email">@</a>}
+    <footer className="ev-footer">
+      <div className="container">
+        <div className="ev-footer-card">
+          <div><Logo /><p>Боты, AI-помощники и сайты для заявок.</p><a className="button button-dark" href="#/contacts">Оставить заявку</a></div>
+          <nav aria-label="Разделы сайта"><b>Разделы</b><a href="#/services">Услуги</a><a href="#cases">Кейсы</a><a href="#/about">О нас</a><a href="#/faq">Частые вопросы</a></nav>
+          <nav aria-label="Связь и документы"><b>Связь</b><a href="#/contacts">Контакты</a>{site.telegramUrl && <a href={site.telegramUrl}>Telegram</a>}{site.vkUrl && <a href={site.vkUrl}>ВКонтакте</a>}{site.email && <a href={'mailto:' + site.email}>{site.email}</a>}<a href="#/consent">Согласие на обработку данных</a></nav>
         </div>
-        <span className="footer-copy">© {new Date().getFullYear()} EVOL. Все права защищены.</span>
+        <p className="ev-copy">© {new Date().getFullYear()} EVOL. Все права защищены.</p>
       </div>
     </footer>
   );
