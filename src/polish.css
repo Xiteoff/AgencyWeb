@@ -162,3 +162,69 @@ html[data-theme="dark"] .ev-footer-card { background: #15101f; color: #f4f0fc; }
 .ev-copy { margin: 18px 0 0; text-align: center; font-size: .8rem; opacity: .65; }
 @media (max-width: 760px) { .ev-footer-card { grid-template-columns: 1fr; padding: 24px; } }
 .brand-avatar img[hidden] { display: none !important; }
+
+/* тонкая прозрачная шапка */
+.site-header:not(.is-compact) { height: auto !important; min-height: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.site-header:not(.is-compact) .header-inner { position: relative; isolation: isolate; height: auto !important; min-height: 0 !important; margin-top: 8px; padding: 5px 12px; border: 1px solid rgba(139,92,246,.16); border-radius: 18px; background: transparent !important; box-shadow: none; }
+.site-header:not(.is-compact) .header-inner::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(251,247,240,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html[data-theme="dark"] .site-header:not(.is-compact) .header-inner::before { background: rgba(16,12,24,.45); }
+.site-header .brand-avatar { width: 34px; height: 34px; }
+.site-header .brand-text strong { font-size: 1.08rem; }
+.site-header .brand-text small { font-size: .6rem; }
+.site-header .header-inner .button { min-height: 36px !important; height: auto !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+
+.theme-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(139,92,246,.13); }
+.theme-switch button { display: grid; place-items: center; width: 28px !important; height: 28px !important; min-height: 0 !important; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .65; cursor: pointer; transition: background-color .25s, opacity .25s; }
+.theme-switch button:hover { opacity: 1; }
+.theme-switch button[aria-pressed="true"] { opacity: 1; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6d3fc4); }
+.theme-switch svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* услуги с ценами */
+.price-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.price-grid > :nth-child(3), .price-grid > :last-child { grid-column: span 2; }
+.price-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 1px solid rgba(139,92,246,.26); border-radius: 18px; background: #fbf7f0; color: #1d1726; font: inherit; text-align: left; cursor: pointer; transition: border-color .35s, box-shadow .35s; }
+.price-card::after { content: ''; position: absolute; left: 22px; right: 22px; bottom: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #8b5cf6, #06b6d4, #ec4899); transform: scaleX(0); transform-origin: left; transition: transform .45s; }
+.price-card:hover { border-color: #8b5cf6; box-shadow: 0 18px 36px -20px rgba(124,77,204,.75); }
+.price-card:hover::after { transform: scaleX(1); }
+.price-card strong { font-size: 1.08rem; line-height: 1.25; }
+.price-card span { flex: 1; font-size: .87rem; line-height: 1.45; opacity: .75; }
+.price-card b, .page-price { color: #7c3aed; font-size: 1.15rem; font-weight: 700; }
+html[data-theme="dark"] .price-card { background: #15101f; color: #f4f0fc; }
+html[data-theme="dark"] :is(.price-card b, .page-price) { color: #c4a5ff; }
+.price-note { margin: 16px 0; font-size: .8rem; opacity: .65; }
+@media (max-width: 1000px) { .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .price-grid { grid-template-columns: minmax(0, 1fr); } .price-grid > * { grid-column: auto !important; } }
+
+/* вопросы «да / нет» */
+.quiz { display: grid; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+.quiz li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid rgba(139,92,246,.22); border-radius: 14px; font-size: .95rem; font-weight: 600; }
+.quiz div { display: flex; flex: none; gap: 6px; }
+.quiz button { min-width: 54px; padding: 8px 10px; border: 1.5px solid rgba(139,92,246,.4); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.quiz button[aria-pressed="true"] { border-color: transparent; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6d3fc4); }
+.quiz-result { display: grid; justify-items: start; gap: 10px; }
+.quiz-result ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.quiz-result li { padding: 6px 12px; border-radius: 99px; background: rgba(139,92,246,.15); font-size: .86rem; }
+.quiz-bar { width: 100%; height: 6px; overflow: hidden; border-radius: 6px; background: rgba(139,92,246,.16); }
+.quiz-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8b5cf6, #06b6d4); transition: width .4s; }
+@container (max-width: 460px) { .quiz li { flex-direction: column; align-items: flex-start; } }
+
+/* галочка: градиент заполняет весь круг, без квадратных краёв */
+.ev-flow .ev-dot { width: 28px; height: 28px; min-width: 28px; }
+.ev-flow .is-done .ev-dot { border: 0; background-origin: border-box; background-repeat: no-repeat; }
+.ev-flow li:not(:last-child)::after { left: 69px; top: 40px; }
+
+/* тёплая бежевая светлая тема */
+html[data-theme="light"] body { background: #f2ebdf !important; }
+html[data-theme="light"] :is(.calc-box, .page-card, .page details, .contact-dialog, .ev-block, .legal .container, .ev-footer-card) { background-color: #fbf7f0 !important; }
+html[data-theme="light"] .offer-panel { background-color: #ece2d3 !important; }
+html[data-theme="light"] .ev-hero { --panel: rgba(251,247,240,.88); }
+html[data-theme="light"] :is(.section-heading h2, .section-heading p, .calc > .container > h2, .calc > .container > p, .page > .container > h1, .page > .container > p, .page > .container > .eyebrow) { text-shadow: 0 0 8px #f2ebdf, 0 0 16px #f2ebdf; }
+
+/* без тряски: при наведении ничего не уезжает из-под курсора */
+:is(.button, [class*="button"], .nav-link, .page-card, .page details, .case-card, .ev-plans article, .ev-footer nav a):hover { transform: none !important; translate: none !important; }
+.button:hover { scale: 1.02; }
+.page-card:hover { rotate: none !important; }
+.ch:hover { translate: none; scale: 1.1; }
+.site-header .main-nav.is-open { background: #fbf7f0 !important; border: 1px solid rgba(139,92,246,.25) !important; border-radius: 18px !important; box-shadow: 0 24px 50px -20px rgba(60,30,120,.5) !important; }
+html[data-theme="dark"] .site-header .main-nav.is-open { background: #15101f !important; }
+.site-header, .site-header .header-inner { z-index: 60 !important; }

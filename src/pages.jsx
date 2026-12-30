@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { services, processSteps, faqs, site } from './data/site.js';
+import { aiServices, devServices, processSteps, faqs, site } from './data/site.js';
 
 export function Wave({ text }) {
   return text.split(' ').map((word, i) => <React.Fragment key={i}>{i > 0 && ' '}<span className="word">{[...word].map((c, j) => <span className="ch" key={j}>{c}</span>)}</span></React.Fragment>);
@@ -22,10 +22,11 @@ const Discuss = ({ onClick }) => <button className="button button-dark" type="bu
 
 export function ServicesPage({ onContact }) {
   return (
-    <Page eyebrow="УСЛУГИ" title="Услуги" intro="Подбираем решение под вашу задачу. Можно начать с одной услуги.">
+    <Page eyebrow="УСЛУГИ" title="Услуги" intro="Разработка под ключ. Цены начальные, точную назовём после разбора задачи.">
       <div className="page-grid">
-        {services.map((s) => <article className="page-card" key={s.title}><h2>{s.title}</h2><p>{s.description}</p><ul>{s.tags.map((t) => <li key={t}>{t}</li>)}</ul></article>)}
+        {devServices.map(([title, price]) => <article className="page-card" key={title}><h2>{title}</h2><p className="page-price">{price}</p></article>)}
       </div>
+      <p className="price-note">Цены не являются публичной офертой.</p>
       <Discuss onClick={onContact} />
     </Page>
   );
@@ -120,26 +121,31 @@ export function ConsentPage() {
 }
 
 const SIGNS = [
-  ['Клиенты ждут ответа', 'Вечерние и выходные заявки остаются без реакции.', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
-  ['Вопросы повторяются', 'Сотрудники весь день называют цены, адрес и график.', 'M4 5h16v11H9l-5 4z'],
-  ['Данные переносят руками', 'Из чатов в таблицы, из таблиц в CRM.', 'M4 8h13l-3-3M20 16H7l3 3'],
-  ['Заявки теряются', 'Никто не помнит, кому и когда перезвонить.', 'M12 4 3 20h18zM12 10v4M12 17v.5'],
-  ['Отчёты собирают часами', 'Цифры появляются, когда решать уже поздно.', 'M4 20h16M7 20v-7M12 20V6M17 20v-10'],
+  ['Клиенты пишут вечером, а ответ получают только утром?', 'ИИ-чат-бот'],
+  ['Сотрудники весь день отвечают на одни и те же вопросы?', 'ИИ-ассистент'],
+  ['Переносите данные из документов в таблицы вручную?', 'Распознавание документов'],
+  ['Не знаете, почему клиенты отказываются после звонка?', 'Речевая аналитика'],
+  ['Отчёты приходится собирать часами?', 'ИИ-аналитика'],
 ];
 
 export function Signs({ onContact }) {
-  const [on, setOn] = useState([]);
-  const toggle = (i) => setOn(on.includes(i) ? on.filter((x) => x !== i) : [...on, i]);
+  const [answers, setAnswers] = useState({});
+  const fit = SIGNS.filter((_, i) => answers[i]);
+  const answered = Object.keys(answers).length;
+  const price = (name) => aiServices.find(([title]) => title === name)[1];
   return (
     <div className="ev-block">
       <h2>5 признаков, что компании нужен ИИ</h2>
-      <p>Отметьте то, что похоже на вас.</p>
-      <ul className="ev-cells">
-        {SIGNS.map(([title, text, icon], i) => <li key={title}><button type="button" aria-pressed={on.includes(i)} onClick={() => toggle(i)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><strong>{title}</strong><small>{text}</small></button></li>)}
+      <p>Ответьте «Да» или «Нет», и мы покажем, что вам подойдёт.</p>
+      <ul className="quiz">
+        {SIGNS.map(([question], i) => <li key={question}><span>{question}</span><div role="group" aria-label={question}>{[['Да', true], ['Нет', false]].map(([label, value]) => <button type="button" key={label} aria-pressed={answers[i] === value} onClick={() => setAnswers({ ...answers, [i]: value })}>{label}</button>)}</div></li>)}
       </ul>
-      <div className="ev-block-foot" aria-live="polite">
-        <span>{on.length === 0 ? 'Пока ничего не отмечено' : `Отмечено ${on.length} из 5: ${on.length === 1 ? 'начните с одного процесса' : 'есть что автоматизировать'}`}</span>
-        <button className="button button-dark" type="button" onClick={onContact}>Разобрать мой случай</button>
+      <div className="quiz-result" aria-live="polite">
+        <div className="quiz-bar"><i style={{ width: `${answered * 20}%` }} /></div>
+        {fit.length > 0
+          ? <><strong>Вам подойдёт:</strong><ul>{fit.map(([, name]) => <li key={name}>{name}, {price(name)}</li>)}</ul></>
+          : <strong>{answered === 5 ? 'Пока ИИ может подождать. Если сомневаетесь, обсудим.' : `Отвечено ${answered} из 5`}</strong>}
+        <button className="button button-dark" type="button" onClick={onContact}>Обсудить задачу</button>
       </div>
     </div>
   );

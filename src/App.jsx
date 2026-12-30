@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { site, services, demoCases } from './data/site.js';
+import { site, aiServices, devServices, demoCases } from './data/site.js';
 import { ServicesPage, AboutPage, FaqPage, ContactsPage, Calculator, ConsentPage, CONSENT_VERSION, Signs, AiPrice } from './pages.jsx';
 import Hero from './Hero.jsx';
 
@@ -25,13 +25,6 @@ const navigation = [
   { label: 'Контакты', href: '#/contacts' },
 ];
 
-const serviceSummaries = [
-  'Боты и сценарии без рутины.',
-  'Сайты, которые ведут к действию.',
-  'Умные помощники для команды.',
-  'Цельный образ вашего бренда.',
-  'Тексты, которые объясняют ценность.',
-];
 
 function Arrow({ diagonal = false, left = false }) {
   return (
@@ -41,20 +34,6 @@ function Arrow({ diagonal = false, left = false }) {
   );
 }
 
-function ServiceIcon({ type }) {
-  const paths = {
-    website: <><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-13Z" /><path d="M3 8h18M7 6h.01M10 6h.01M8 12h8m-8 3h5" /></>,
-    bot: <><rect x="4" y="7" width="16" height="13" rx="3" /><path d="M12 3v4m-3 6h.01M15 13h.01M9 17h6M2 12v4m20-4v4" /></>,
-    ai: <><path d="m12 2 2.2 6.3L21 11l-6.8 2.7L12 20l-2.2-6.3L3 11l6.8-2.7L12 2Z" /><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" /></>,
-    visual: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="m6 16 4-4 3 3 3-4 3 5M8 8h.01" /></>,
-    text: <><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v5h5M9 12h7m-7 4h7m-7 4h4" /></>,
-    shield: <><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z" /><path d="m8.5 12 2.2 2.2 4.8-5" /></>,
-    heart: <><path d="M20.8 8.9c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.8Z" /></>,
-    star: <><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" /></>,
-    bolt: <><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z" /></>,
-  };
-  return <svg className="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type] || paths.website}</svg>;
-}
 
 function Logo() {
   return (
@@ -122,14 +101,9 @@ function Header({ onContact, themePreference, onThemeChange }) {
         </button>
         <nav className={'main-nav' + (menuOpen ? ' is-open' : '')} aria-label="Главная навигация">
           {navigation.map((item) => { const on = (window.location.hash.startsWith('#/') ? window.location.hash : activeHref) === item.href; return <a key={item.href} className={'nav-link' + (on ? ' is-active' : '')} href={item.href} aria-current={on ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{item.label}</a>; })}
-          <label className="theme-picker" aria-label="Цветовая тема">
-            <span aria-hidden="true">◐</span>
-            <select value={themePreference} onChange={(event) => onThemeChange(event.target.value)} aria-label="Выбрать цветовую тему">
-              <option value="system">Система</option>
-              <option value="light">Светлая</option>
-              <option value="dark">Тёмная</option>
-            </select>
-          </label>
+          <div className="theme-switch" role="group" aria-label="Цветовая тема">
+            {[['light', 'Светлая тема', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19'], ['dark', 'Тёмная тема', 'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10'], ['system', 'Как в системе', 'M3 5h18v11H3zM8 20h8M12 16v4']].map(([value, label, icon]) => <button key={value} type="button" title={label} aria-label={label} aria-pressed={themePreference === value} onClick={() => onThemeChange(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg></button>)}
+          </div>
           <button className="button button-dark nav-cta" type="button" onClick={() => { setMenuOpen(false); onContact(); }}>Оставить заявку <Arrow diagonal /></button>
         </nav>
       </div>
@@ -149,27 +123,15 @@ function SectionHeading({ title, text, action, actionLabel = 'Все услуг�
   );
 }
 
-function Services() {
-  const serviceIcons = ['bot', 'website', 'ai', 'visual', 'text'];
+function Services({ onContact }) {
   return (
     <section className="section services-section" id="services">
       <div className="container">
-        <SectionHeading
-         
-          title={<>Инструменты для роста</>}
-          text="Не набор услуг. Решения под вашу задачу."
-        />
-        <div className="services-grid">
-          {services.map((service, index) => (
-            <a className="service-card" href="#/services" key={service.number}>
-              <span className="spot" aria-hidden="true" />
-              <span className="service-icon"><ServiceIcon type={serviceIcons[index]} /></span>
-              <h3>{service.title}</h3>
-              <p className="service-summary">{serviceSummaries[index]}</p>
-              <span className="service-arrow"><Arrow /></span>
-            </a>
-          ))}
+        <SectionHeading title={<>Инструменты для роста</>} text="ИИ-услуги для бизнеса. Нажмите на услугу, чтобы обсудить задачу." />
+        <div className="price-grid">
+          {aiServices.map(([title, price, text]) => <button type="button" className="price-card" key={title} onClick={onContact}><strong>{title}</strong><span>{text}</span><b>{price}</b></button>)}
         </div>
+        <p className="price-note">Цены начальные и не являются публичной офертой. Расходы на нейросети и связь оплачиваются отдельно.</p>
       </div>
     </section>
   );
@@ -362,7 +324,7 @@ function ContactDialog({ open, onClose, inline }) {
           <label>Что вас интересует?
             <select name="service" defaultValue="" required>
               <option value="" disabled>Выберите направление</option>
-              {services.map((service) => <option key={service.number}>{service.title}</option>)}
+              {[...aiServices, ...devServices].map(([title]) => <option key={title}>{title}</option>)}
               <option>Комплексное решение</option>
             </select>
           </label>
@@ -449,31 +411,13 @@ export default function App() {
     else if (route) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [route]);
 
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return undefined;
-    let last = null;
-    const tilt = (event) => {
-      const card = event.target.closest?.('.service-card, .case-card, .page-card');
-      if (last && last !== card) last.style.rotate = '';
-      last = card;
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      const x = (event.clientX - r.left) / r.width, y = (event.clientY - r.top) / r.height;
-      card.style.rotate = `${0.5 - y} ${x - 0.5} 0 ${Math.hypot(x - 0.5, y - 0.5) * 10}deg`;
-      card.style.setProperty('--mx', x * 100 + '%');
-      card.style.setProperty('--my', y * 100 + '%');
-    };
-    window.addEventListener('pointermove', tilt, { passive: true });
-    return () => window.removeEventListener('pointermove', tilt);
-  }, []);
-
   return (
     <>
       <Header key={Page ? route : 'home'} onContact={openContact} themePreference={themePreference} onThemeChange={changeTheme} />
       <main key={'main' + (Page ? route : '')}>
         {Page ? <Page onContact={openContact}>{route === '#/contacts' && <ContactDialog open inline onClose={() => {}} />}</Page> : <>
         <Hero onContact={openContact} />
-        <Services />
+        <Services onContact={openContact} />
         <Calculator onContact={openContact} />
         <WhySection onContact={openContact} />
         <Cases onContact={openContact} />
