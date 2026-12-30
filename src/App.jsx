@@ -129,7 +129,7 @@ function Services({ onContact }) {
       <div className="container">
         <SectionHeading title={<>Инструменты для роста</>} text="ИИ-услуги для бизнеса. Нажмите на услугу, чтобы обсудить задачу." />
         <div className="price-grid">
-          {aiServices.map(([title, price, text]) => <button type="button" className="price-card" key={title} onClick={onContact}><strong>{title}</strong><span>{text}</span><b>{price}</b></button>)}
+          {aiServices.map(([title, price, text]) => <button type="button" className="price-card" key={title} onClick={() => onContact(title)}><strong>{title}</strong><span>{text}</span><b>{price}</b></button>)}
         </div>
         <p className="price-note">Цены начальные и не являются публичной офертой. Расходы на нейросети и связь оплачиваются отдельно.</p>
       </div>
@@ -267,7 +267,7 @@ function Footer() {
   );
 }
 
-function ContactDialog({ open, onClose, inline }) {
+function ContactDialog({ open, onClose, inline, service }) {
   const [status, setStatus] = useState({ type: '', message: '' });
   const firstField = useRef(null);
 
@@ -294,7 +294,7 @@ function ContactDialog({ open, onClose, inline }) {
     event.preventDefault();
     if (status.type === 'sending') return;
     if (!formReady) {
-      setStatus({ type: 'notice', message: 'Форма пока работает в демонстрационном режиме. Для приёма заявок нужно подключить обработчик и политику обработки персональных данных.' });
+      setStatus({ type: 'notice', message: 'Отправка заявок пока не подключена, поэтому ваша заявка не ушла. Пожалуйста, попробуйте позже.' });
       return;
     }
     const form = event.currentTarget;
@@ -322,7 +322,7 @@ function ContactDialog({ open, onClose, inline }) {
           <label>Ваше имя<input ref={firstField} name="name" autoComplete="name" placeholder="Как к вам обращаться?" required /></label>
           <label>Контакт для связи<input name="contact" autoComplete="email" placeholder="Telegram, телефон или email" required /></label>
           <label>Что вас интересует?
-            <select name="service" defaultValue="" required>
+            <select name="service" defaultValue={service || ''} required>
               <option value="" disabled>Выберите направление</option>
               {[...aiServices, ...devServices].map(([title]) => <option key={title}>{title}</option>)}
               <option>Комплексное решение</option>
@@ -332,7 +332,6 @@ function ContactDialog({ open, onClose, inline }) {
           <label className="dialog-consent"><input type="checkbox" name="consent" value="yes" required /><span>Даю <a href="#/consent" target="_blank" rel="noreferrer">согласие на обработку персональных данных</a></span></label>
           {site.privacyPolicyUrl && <p className="dialog-note"><a href={site.privacyPolicyUrl} target="_blank" rel="noreferrer">Политика обработки персональных данных</a></p>}
           <button className="button button-dark dialog-submit" type="submit">Отправить заявку <Arrow /></button>
-          {!formReady ? <p className="dialog-note">Демонстрационная форма. Подключите обработчик заявок и политику конфиденциальности в src/data/site.js перед публикацией.</p> : null}
           {status.message && <p className={'dialog-status ' + status.type} role="status">{status.message}</p>}
         </form>
       </section>
@@ -371,7 +370,15 @@ export default function App() {
   };
   const [route, setRoute] = useState(() => window.location.hash);
   const Page = pages[route];
-  const openContact = () => setContactOpen(true);
+  const [preset, setPreset] = useState('');   // услуга, с карточки которой открыли форму
+  const openContact = (service) => { setPreset(typeof service === 'string' ? service : ''); setContactOpen(true); };
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 600);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const closeContact = useCallback(() => setContactOpen(false), []);
 
   useEffect(() => {
@@ -426,7 +433,8 @@ export default function App() {
       </>}
       </main>
       <Footer />
-      {contactOpen && <ContactDialog open onClose={closeContact} />}
+      {contactOpen && <ContactDialog open service={preset} onClose={closeContact} />}
+      {scrolled && !contactOpen && route !== '#/contacts' && <button type="button" className="button ev-float" onClick={() => openContact()}>Оставить заявку</button>}
     </>
   );
 }
