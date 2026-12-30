@@ -22,9 +22,9 @@ const Discuss = ({ onClick }) => <button className="button button-dark" type="bu
 
 export function ServicesPage({ onContact }) {
   return (
-    <Page eyebrow="УСЛУГИ" title="Услуги" intro="Разработка под ключ. Цены начальные, точную назовём после разбора задачи.">
-      <div className="page-grid">
-        {devServices.map(([title, price]) => <article className="page-card" key={title}><h2>{title}</h2><p className="page-price">{price}</p></article>)}
+    <Page eyebrow="УСЛУГИ" title="Услуги" intro="Разработка под ключ. Нажмите на услугу, чтобы оставить заявку. Точную цену назовём после разбора задачи.">
+      <div className="price-grid services-list">
+        {devServices.map(([title, price]) => <button type="button" className="price-card" key={title} onClick={() => onContact(title)}><strong>{title}</strong><span>Оставить заявку</span><b>{price}</b></button>)}
       </div>
       <p className="price-note">Цены не являются публичной офертой.</p>
       <Discuss onClick={onContact} />
@@ -145,7 +145,7 @@ export function Signs({ onContact }) {
         {fit.length > 0
           ? <><strong>Вам подойдёт:</strong><ul>{fit.map(([, name]) => <li key={name}>{name}, {price(name)}</li>)}</ul></>
           : <strong>{answered === 5 ? 'Пока ИИ может подождать. Если сомневаетесь, обсудим.' : `Отвечено ${answered} из 5`}</strong>}
-        <button className="button button-dark" type="button" onClick={onContact}>Обсудить задачу</button>
+        <button className="button button-dark" type="button" onClick={() => onContact(fit[0]?.[1])}>Обсудить задачу</button>
       </div>
     </div>
   );
